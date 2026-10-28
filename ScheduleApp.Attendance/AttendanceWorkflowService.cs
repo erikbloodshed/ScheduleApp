@@ -150,7 +150,11 @@ public class AttendanceWorkflowService(
 
         var maxBufferHours = new[] { policyMaxBufferHours, segmentOverrideMaxBufferHours, normalOverrideMaxBufferHours }.Max();
 
-        var rangeStart = periodStart.ToDateTime(TimeOnly.MinValue).AddHours(-maxBufferHours);
+        // The extra day at the front is for PunchAllocator below, not for any
+        // buffer: whether the day before the period hands its last punch on, or
+        // keeps reaching past midnight for one, depends on that day's own punches
+        // -- all of them, not just the evening's.
+        var rangeStart = periodStart.ToDateTime(TimeOnly.MinValue).AddDays(-1).AddHours(-maxBufferHours);
         var rangeEnd = periodEnd.ToDateTime(TimeOnly.MaxValue).AddDays(1).AddHours(maxBufferHours);
 
         var deviceLogs = await attendanceLogRepository.GetLogsAsync(rangeStart, rangeEnd, targetPins, cancellationToken);
@@ -158,15 +162,17 @@ public class AttendanceWorkflowService(
         var rawLogs = deviceLogs.Concat(manualLogs.Select(m => m.ToAttendanceLog())).ToList();
 
         // Hand-edited punch pairings (see DayPunchPairing). Fetched over the
-        // requested period rather than the padded range the punch query above
-        // uses: an override is keyed by the schedule entry's own Date, and an
-        // entry pulled in only by scheduleDayPadding never surfaces a summary row
-        // anyway (see isInRequestedPeriod below), so a padded fetch here would
-        // only ever load rows nothing consults. Only Flexible days can have one
-        // (see AttendanceCalculator.CalculateShift's pairingOverride parameter);
-        // the dictionary is keyed by (Pin, Date) to match the per-entry lookup.
+        // requested period plus one day, rather than the padded range the punch
+        // query above uses: an override is keyed by the schedule entry's own
+        // Date, and an entry pulled in only by scheduleDayPadding never surfaces
+        // a summary row anyway (see isInRequestedPeriod below). The one day past
+        // the end is there for PunchAllocator -- the period's last day may only
+        // reach past midnight for a punch the next day's pairing doesn't name.
+        // Only Flexible days can have one (see AttendanceCalculator.
+        // CalculateShift's pairingOverride parameter); the dictionary is keyed by
+        // (Pin, Date) to match the per-entry lookup.
         var dayPunchPairings = await dayPunchPairingRepository.GetForRangeAsync(
-            periodStart, periodEnd, targetPins, cancellationToken);
+            periodStart, periodEnd.AddDays(1), targetPins, cancellationToken);
         var pairingsByEmployeeDate = dayPunchPairings
             .ToDictionary(p => (p.EmployeeId, p.Date));
 
@@ -176,6 +182,27 @@ public class AttendanceWorkflowService(
             .OrderBy(l => l.Timestamp)
             .GroupBy(l => l.EmployeeId)
             .ToDictionary(g => g.Key, g => g.ToList());
+
+        // Which of an employee's punches each of their schedule entries gets to
+        // look at. Every strategy matches against its own entry's windows alone, so
+        // two neighbouring entries reaching for the same stretch of the clock (an
+        // overnight shift's clock-out window and the next morning's clock-in
+        // window, a Flexible day and the scheduled shift either side of it) need
+        // the contested punches divided between them first -- see PunchAllocator.
+        // An entry nothing contests gets the employee's whole list, as before.
+        var allocationsByEntry = new Dictionary<ScheduleEntry, PunchAllocation>();
+        foreach (var employeeEntries in scheduleEntries.Where(s => s.Employee is not null).GroupBy(s => s.Employee!.Pin))
+        {
+            var pin = employeeEntries.Key;
+            if (!logsByPin.TryGetValue(pin, out var employeePunches))
+                continue;
+
+            var allocations = PunchAllocator.Allocate(
+                employeeEntries, employeePunches, policy,
+                entry => pairingsByEmployeeDate.GetValueOrDefault((pin, entry.Date)));
+            foreach (var (entry, allocation) in allocations)
+                allocationsByEntry[entry] = allocation;
+        }
 
         var summaries = new List<AttendanceSummary>();
 
@@ -214,7 +241,7 @@ public class AttendanceWorkflowService(
             if (targetPins is not null && !targetPins.Contains(pin))
                 continue;
 
-            var punches = logsByPin.TryGetValue(pin, out var found) ? found : [];
+            var punches = allocationsByEntry.TryGetValue(schedule, out var allocation) ? allocation.Punches : [];
 
             // Null for every day without a hand-edited pairing, which is almost
             // all of them -- CalculateShift then behaves exactly as it always

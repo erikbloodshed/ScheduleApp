@@ -185,6 +185,8 @@ public class SharedConfigWriter : ISharedConfigWriter
                 ["FlexibleSegmentClockInBuffer"] = policy.FlexibleSegmentClockInBuffer,
                 ["FlexibleSegmentClockOutBuffer"] = policy.FlexibleSegmentClockOutBuffer,
                 ["FlexibleMinimumBreakGap"] = policy.FlexibleMinimumBreakGap,
+                ["DuplicatePunchMinutes"] = policy.DuplicatePunchMinutes,
+                ["FlexibleOvernightMaxHours"] = policy.FlexibleOvernightMaxHours,
                 ["ClockOutGracePeriod"] = policy.ClockOutGracePeriod,
                 ["LateInEarlyOutGraceMinutes"] = policy.LateInEarlyOutGraceMinutes,
                 // "HH:mm:ss" -- plain 24-hour, culture-invariant -- rather than

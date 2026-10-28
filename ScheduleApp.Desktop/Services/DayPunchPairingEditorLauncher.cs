@@ -52,13 +52,21 @@ public sealed class DayPunchPairingEditorLauncher(
 {
     private readonly AttendancePolicy _policy = attendanceSettings.Policy;
 
+    /// <summary>How many days of schedule either side of the one being edited are
+    /// loaded alongside it -- the same reach AttendanceWorkflowService's own
+    /// schedule padding has under the default buffers.</summary>
+    private const int NeighbourDays = 2;
 
     public async Task<bool> OpenAsync(
         Employee employee, DateOnly date, PunchStatus? attendanceStatus,
         Interaction<ReactiveViewModel, bool> showDialog, CancellationToken cancellationToken = default)
     {
+        // The days either side come along too: which punches count for this day
+        // depends on what its neighbours have a claim to (see PunchAllocator), and
+        // the report run that computed this day's status had them loaded as well.
+        int[] pins = [employee.Pin];
         var entries = await scheduleRepository.GetScheduleEntriesForPeriodAsync(
-            date, date, new HashSet<int> { employee.Pin }, cancellationToken);
+            date.AddDays(-NeighbourDays), date.AddDays(NeighbourDays), pins, cancellationToken);
         var schedule = entries.FirstOrDefault(s => s.EmployeeId == employee.Pin && s.Date == date);
 
         if (schedule is null)
@@ -82,47 +90,62 @@ public sealed class DayPunchPairingEditorLauncher(
         // IsReadOnly, and PairingNote.
         var pairingAffectsResult = schedule.ScheduleType == ScheduleType.Flexible;
 
-        // Which punches this day's schedule could actually match -- the buffered
-        // clock-in/clock-out windows for Normal and a windowed RestDay, the
-        // per-segment windows for SplitShift, the restricted search boundary for
-        // Flexible, and none at all for Leave/OfficialBusiness/an unscheduled
-        // RestDay. Built by the same helper the strategies themselves now use (see
-        // PunchCandidateWindows), so what the editor greys out is by construction
-        // what the calculation ignores.
-        var candidateWindows = PunchCandidateWindows.For(schedule, _policy);
+        // The punch pool, merged exactly the way AttendanceWorkflowService merges
+        // it (device rows plus manual entries projected through ToAttendanceLog)
+        // so the editor is looking at the same punches the calculation will.
+        // Fetched a day wider than the neighbouring entries on each side, since
+        // any of them can reach across midnight.
+        var fetchStart = date.AddDays(-NeighbourDays - 1).ToDateTime(TimeOnly.MinValue);
+        var fetchEnd = date.AddDays(NeighbourDays + 1).ToDateTime(TimeOnly.MaxValue);
+        var deviceLogs = await attendanceLogRepository.GetLogsAsync(fetchStart, fetchEnd, pins, cancellationToken);
+        var manualLogs = await manualAttendanceLogRepository.GetLogsAsync(fetchStart, fetchEnd, pins, cancellationToken);
+        var nearbyPunches = deviceLogs
+            .Concat(manualLogs.Select(m => m.ToAttendanceLog()))
+            .OrderBy(p => p.Timestamp)
+            .ToList();
 
-        // The day's punch pool, merged exactly the way AttendanceWorkflowService
-        // merges it (device rows plus manual entries projected through
-        // ToAttendanceLog) so the editor is looking at the same punches the
-        // calculation will. Fetched over the calendar day *widened to cover every
-        // candidate window*, not the day alone and not the windows alone:
+        var pairings = await dayPunchPairingRepository.GetForRangeAsync(
+            date.AddDays(-NeighbourDays), date.AddDays(NeighbourDays), pins, cancellationToken);
+        var existing = pairings.FirstOrDefault(p => p.Date == date);
+
+        // Which punches this day's schedule actually matches -- the buffered
+        // clock-in/clock-out windows for Normal and a windowed RestDay, the
+        // per-segment windows for SplitShift, the search boundary for Flexible
+        // (stretched to the punch after midnight that closes it, when there is
+        // one), and none at all for Leave/OfficialBusiness/an unscheduled RestDay
+        // -- less whatever went to the day before or after. Built by the same
+        // helpers the calculation itself uses (see PunchCandidateWindows and
+        // PunchAllocator), so what the editor greys out is by construction what
+        // the calculation ignores.
+        var allocation = PunchAllocator.Allocate(
+            entries.Where(s => s.EmployeeId == employee.Pin), nearbyPunches, _policy,
+            entry => pairings.FirstOrDefault(p => p.Date == entry.Date))[schedule];
+        var candidateWindows = PunchAllocator.EffectiveWindows(schedule, allocation, _policy);
+
+        // What's shown is the calendar day *widened to cover every candidate
+        // window*, not the day alone and not the windows alone:
         //  * wider than the day, because an overnight shift's clock-out window sits
-        //    on the following morning -- fetching only the calendar day used to
+        //    on the following morning -- showing only the calendar day used to
         //    leave that punch out of the editor entirely, even though the
         //    calculation claims it;
         //  * wider than the windows, because a punch outside them is still shown
         //    (greyed, see DayPunchPairingCellViewModel.IsOutsideScheduleWindow)
         //    rather than hidden -- someone looking at a Partial day needs to see
-        //    the stray 2 AM tap that explains it.
-        var dayStart = date.ToDateTime(TimeOnly.MinValue);
-        var dayEnd = date.ToDateTime(TimeOnly.MaxValue);
-        var searchStart = dayStart;
-        var searchEnd = dayEnd;
-        if (PunchCandidateWindows.Bounds(candidateWindows) is { } windowBounds)
+        //    the stray 2 AM tap that explains it, or the punch a neighbouring
+        //    day took.
+        var searchStart = date.ToDateTime(TimeOnly.MinValue);
+        var searchEnd = date.ToDateTime(TimeOnly.MaxValue);
+        foreach (var windows in new[] { PunchCandidateWindows.For(schedule, _policy), candidateWindows })
         {
+            if (PunchCandidateWindows.Bounds(windows) is not { } windowBounds)
+                continue;
             if (windowBounds.Start < searchStart) searchStart = windowBounds.Start;
             if (windowBounds.End > searchEnd) searchEnd = windowBounds.End;
         }
 
-        int[] pins = [employee.Pin];
-        var deviceLogs = await attendanceLogRepository.GetLogsAsync(searchStart, searchEnd, pins, cancellationToken);
-        var manualLogs = await manualAttendanceLogRepository.GetLogsAsync(searchStart, searchEnd, pins, cancellationToken);
-        var dayPunches = deviceLogs
-            .Concat(manualLogs.Select(m => m.ToAttendanceLog()))
-            .OrderBy(p => p.Timestamp)
+        var dayPunches = nearbyPunches
+            .Where(p => p.Timestamp >= searchStart && p.Timestamp <= searchEnd)
             .ToList();
-
-        var existing = await dayPunchPairingRepository.GetAsync(employee.Pin, date, cancellationToken);
 
         var editor = new DayPunchPairingEditorViewModel(
             employee, schedule, dayPunches, candidateWindows, new PunchWindow(searchStart, searchEnd),

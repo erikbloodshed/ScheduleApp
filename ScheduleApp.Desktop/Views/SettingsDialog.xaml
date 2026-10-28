@@ -270,6 +270,18 @@
                             </DockPanel>
 
                             <DockPanel Style="{StaticResource FieldRowStyle}">
+                                <syncfusion:SfTextBoxExt x:Name="DuplicatePunchMinutesBox" Style="{StaticResource FieldValueBoxStyle}"
+                                         ToolTip="For Flexible days: two punches closer together than this are one tap recorded twice -- a second tap right after a clock-in is dropped, and a manual entry this close to a device punch gives way to it. 0 turns it off. Default 5." />
+                                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Duplicate punch window (minutes)" />
+                            </DockPanel>
+
+                            <DockPanel Style="{StaticResource FieldRowStyle}">
+                                <syncfusion:SfTextBoxExt x:Name="FlexOvernightMaxHoursBox" Style="{StaticResource FieldValueBoxStyle}"
+                                         ToolTip="For Flexible days with no restricted time out: a day left on an open clock-in may take the first punch after midnight as its clock-out, if that punch is within this many hours. 0 keeps every Flexible day strictly midnight to midnight. Default 12." />
+                                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Flexible overnight reach" />
+                            </DockPanel>
+
+                            <DockPanel Style="{StaticResource FieldRowStyle}">
                                 <syncfusion:SfTextBoxExt x:Name="GracePeriodBox" Style="{StaticResource FieldValueBoxStyle}"
                                          ToolTip="Time after a shift's end still treated as on-time, not overtime. Default 0.5." />
                                 <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Clock-out grace period" />

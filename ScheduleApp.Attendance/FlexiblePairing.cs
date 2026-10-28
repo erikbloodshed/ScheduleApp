@@ -98,7 +98,8 @@ public static class FlexiblePairingBuilder
     /// was saved -- is folded in by timestamp with a positional default (role =
     /// opposite of the previous punch's role, starting with In; segment = the
     /// previous punch's segment). Then each segment's punches are paired in/out in
-    /// time order. This is what makes "auto-append by time" fall out for free, and
+    /// time order, and any pair overlapping an earlier-starting one is taken apart
+    /// again. This is what makes "auto-append by time" fall out for free, and
     /// what can flip an overridden day back to Partial as a signal to re-open the
     /// editor.
     /// <paramref name="orderedPunches"/> must already be sorted by timestamp.
@@ -136,6 +137,28 @@ public static class FlexiblePairingBuilder
 
             if (pendingIn is not null)
                 unpaired.Add(pendingIn); // trailing in with no out
+        }
+
+        // Each segment was paired on its own, so nothing above stops two of them
+        // covering the same stretch of the clock -- 8:00-17:00 on one row and
+        // 12:00-13:00 on another would both pair and both be summed, crediting
+        // that hour twice. Taken in start order, a pair that begins before the
+        // last kept one has ended is not a second interval: it's demoted, both
+        // punches unpaired, so the day reads Partial and the editor marks the two
+        // cards instead of the overlap silently inflating Worked. A pair that
+        // starts exactly where the previous one ends is fine.
+        DateTime? keptUntil = null;
+        foreach (var pair in pairs.OrderBy(p => p.In.Timestamp).ToList())
+        {
+            if (keptUntil is { } until && pair.In.Timestamp < until)
+            {
+                pairs.Remove(pair);
+                unpaired.Add(pair.In);
+                unpaired.Add(pair.Out);
+                continue;
+            }
+
+            keptUntil = pair.Out.Timestamp;
         }
 
         return new FlexiblePairing(pairs, unpaired);

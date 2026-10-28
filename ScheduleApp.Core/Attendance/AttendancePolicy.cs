@@ -59,6 +59,35 @@ public class AttendancePolicy
     /// </summary>
     public double FlexibleMinimumBreakGap { get; set; } = 1.0;
 
+    /// <summary>
+    /// How close together (minutes) two punches have to be to count as the same
+    /// physical tap recorded twice, for a Flexible day -- see FlexibleDayPunches.
+    /// Deliberately separate from <see cref="FlexibleMinimumBreakGap"/>, which is a
+    /// statement about breaks ("a gap this short isn't one"), not about duplicates:
+    /// sharing the one-hour figure for both used to throw away a hand-entered
+    /// 12:45 return from lunch as a "duplicate" of the 12:00 punch-out before it.
+    ///
+    /// Two things read it, neither of which needs the day's punch count to be odd:
+    /// a manual entry this close to a device punch is dropped in favor of the
+    /// device one, and an in-&gt;out stretch shorter than this isn't a work interval
+    /// at all -- its second tap is dropped. In minutes for the same reason as
+    /// <see cref="LateInEarlyOutGraceMinutes"/>. 0 turns both off. Default 5.
+    /// </summary>
+    public double DuplicatePunchMinutes { get; set; } = 5.0;
+
+    /// <summary>
+    /// The longest stretch (hours) an unrestricted Flexible day's still-open
+    /// clock-in can reach past midnight to find its clock-out -- see
+    /// FlexibleDayPunches.FindOvernightClose. A Flexible day with no
+    /// RestrictedTimeOut otherwise stops dead at midnight, which splits someone who
+    /// clocked in at 8 PM and out at 1 AM across two days, each left with an
+    /// unpaired punch. Only ever consulted when the day would otherwise end on an
+    /// open clock-in, and only for the first punch after midnight. 0 turns the
+    /// behaviour off (every Flexible day is strictly midnight to midnight again).
+    /// Default 12.
+    /// </summary>
+    public double FlexibleOvernightMaxHours { get; set; } = 12.0;
+
     // Grace periods & caps
     public double ClockOutGracePeriod { get; set; } = 0.5;
 

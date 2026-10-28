@@ -120,6 +120,37 @@ public static class PunchCandidateWindows
         return new PunchWindow(start, end);
     }
 
+    /// <summary>When the entry's scheduled work starts and ends: the single
+    /// window's own start and end, or a SplitShift day's first segment start and
+    /// last segment end. Null for an entry with no scheduled times to speak of --
+    /// Flexible (whose window is a search boundary, not a shift), and everything
+    /// <see cref="For"/> returns no windows for. What PunchAllocator measures a
+    /// contested punch against to decide which of two neighbouring entries it sits
+    /// nearer to.</summary>
+    internal static (DateTime Start, DateTime End)? ScheduledSpan(ScheduleEntry schedule, AttendancePolicy policy)
+    {
+        switch (schedule.ScheduleType)
+        {
+            case ScheduleType.Leave:
+            case ScheduleType.OfficialBusiness:
+            case ScheduleType.Flexible:
+                return null;
+
+            case ScheduleType.SplitShift:
+            {
+                var segments = ForSegments(schedule, policy);
+                return segments.Count == 0
+                    ? null
+                    : (segments.Min(s => s.SegmentStart), segments.Max(s => s.SegmentEnd));
+            }
+
+            default:
+                return SingleWindow(schedule, policy) is { } single
+                    ? (single.TargetTimeIn, single.TargetTimeOut)
+                    : null;
+        }
+    }
+
     /// <summary>The scheduled window and the two buffered search windows for an
     /// entry matched against a single TimeIn/WorkTimeHours pair -- Normal, and
     /// RestDay's windowed sub-case, which build these identically. Null when the

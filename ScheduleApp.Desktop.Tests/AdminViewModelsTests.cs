@@ -305,6 +305,23 @@ public class SettingsViewModelTests
     }
 
     [Fact]
+    public async Task The_duplicate_window_and_overnight_reach_are_saved()
+    {
+        var vm = NewSettings();
+        Assert.Equal("5", vm.DuplicatePunchMinutesText);
+        Assert.Equal("12", vm.FlexOvernightMaxHoursText);
+
+        vm.DuplicatePunchMinutesText = "3";
+        vm.FlexOvernightMaxHoursText = "0";
+
+        var changes = await SaveAsync(vm);
+
+        Assert.Equal(3, changes!.Policy!.DuplicatePunchMinutes);
+        Assert.Equal(0, changes.Policy.FlexibleOvernightMaxHours);
+        Assert.Equal(new AttendancePolicy().FlexibleMinimumBreakGap, changes.Policy.FlexibleMinimumBreakGap);
+    }
+
+    [Fact]
     public async Task A_cleared_premium_keeps_the_policys_value()
     {
         var vm = NewSettings();

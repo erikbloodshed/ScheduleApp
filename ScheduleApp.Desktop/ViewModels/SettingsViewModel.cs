@@ -72,6 +72,8 @@ public enum SettingsField
     FlexMinBreakGap,
     GracePeriod,
     LateEarlyGraceMinutes,
+    DuplicatePunchMinutes,
+    FlexOvernightMaxHours,
     NightDiffStart,
     NightDiffEnd,
     StandardHoursPerDay,
@@ -175,6 +177,8 @@ public partial class SettingsViewModel : ReactiveViewModel
         FlexMinBreakGapText = policy.FlexibleMinimumBreakGap.ToString(culture);
         GracePeriodText = policy.ClockOutGracePeriod.ToString(culture);
         LateEarlyGraceMinutesText = policy.LateInEarlyOutGraceMinutes.ToString(culture);
+        DuplicatePunchMinutesText = policy.DuplicatePunchMinutes.ToString(culture);
+        FlexOvernightMaxHoursText = policy.FlexibleOvernightMaxHours.ToString(culture);
         NightDiffStart = policy.NightDiffStart;
         NightDiffEnd = policy.NightDiffEnd;
         CapEarlyClockIn = policy.CapEarlyClockIn;
@@ -289,6 +293,13 @@ public partial class SettingsViewModel : ReactiveViewModel
     /// <summary>The one policy value in minutes.</summary>
     [Reactive]
     public partial string LateEarlyGraceMinutesText { get; set; } = string.Empty;
+
+    /// <summary>In minutes, like the grace period above.</summary>
+    [Reactive]
+    public partial string DuplicatePunchMinutesText { get; set; } = string.Empty;
+
+    [Reactive]
+    public partial string FlexOvernightMaxHoursText { get; set; } = string.Empty;
 
     [Reactive]
     public partial TimeOnly? NightDiffStart { get; set; }
@@ -493,6 +504,8 @@ public partial class SettingsViewModel : ReactiveViewModel
             (SettingsField.FlexMinBreakGap, FlexMinBreakGapText, "Flexible minimum break gap", false),
             (SettingsField.GracePeriod, GracePeriodText, "Clock-out grace period", false),
             (SettingsField.LateEarlyGraceMinutes, LateEarlyGraceMinutesText, "Late in / early out grace period", true),
+            (SettingsField.DuplicatePunchMinutes, DuplicatePunchMinutesText, "Duplicate punch window", true),
+            (SettingsField.FlexOvernightMaxHours, FlexOvernightMaxHoursText, "Flexible overnight reach", false),
         ];
         var parsed = new double[durations.Length];
         for (var i = 0; i < durations.Length; i++)
@@ -544,6 +557,8 @@ public partial class SettingsViewModel : ReactiveViewModel
         policy.FlexibleMinimumBreakGap = parsed[6];
         policy.ClockOutGracePeriod = parsed[7];
         policy.LateInEarlyOutGraceMinutes = parsed[8];
+        policy.DuplicatePunchMinutes = parsed[9];
+        policy.FlexibleOvernightMaxHours = parsed[10];
         policy.NightDiffStart = nightDiffStart;
         policy.NightDiffEnd = nightDiffEnd;
         policy.CapEarlyClockIn = CapEarlyClockIn;
@@ -557,6 +572,8 @@ public partial class SettingsViewModel : ReactiveViewModel
             || policy.FlexibleMinimumBreakGap != original.FlexibleMinimumBreakGap
             || policy.ClockOutGracePeriod != original.ClockOutGracePeriod
             || policy.LateInEarlyOutGraceMinutes != original.LateInEarlyOutGraceMinutes
+            || policy.DuplicatePunchMinutes != original.DuplicatePunchMinutes
+            || policy.FlexibleOvernightMaxHours != original.FlexibleOvernightMaxHours
             || policy.NightDiffStart != original.NightDiffStart || policy.NightDiffEnd != original.NightDiffEnd
             || policy.CapEarlyClockIn != original.CapEarlyClockIn
             || policy.StrictOvertimeFromShiftEnd != original.StrictOvertimeFromShiftEnd

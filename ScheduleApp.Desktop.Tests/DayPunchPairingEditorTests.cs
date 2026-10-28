@@ -231,6 +231,8 @@ public sealed class DayPunchPairingEditorLauncherTests
             .Returns(_ => Task.FromResult(TestPairingDay.Punches()));
         _manualLogs.GetLogsAsync(Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<IReadOnlyCollection<int>?>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult(new List<ManualAttendanceLog>()));
+        _pairings.GetForRangeAsync(Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<IReadOnlyCollection<int>?>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(new List<DayPunchPairing>()));
         _launcher = new DayPunchPairingEditorLauncher(_schedules, _logs, _manualLogs, _pairings,
             new AttendanceSettings(), _dataVersion, _statusBar);
     }
@@ -265,8 +267,11 @@ public sealed class DayPunchPairingEditorLauncherTests
     [Fact]
     public async Task Reset_to_automatic_deletes_the_saved_pairing()
     {
-        _pairings.GetAsync(3, TestPairingDay.Date, Arg.Any<CancellationToken>())
-            .Returns(new DayPunchPairing { EmployeeId = 3, Date = TestPairingDay.Date, Slots = [] });
+        _pairings.GetForRangeAsync(Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<IReadOnlyCollection<int>?>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(new List<DayPunchPairing>
+            {
+                new() { EmployeeId = 3, Date = TestPairingDay.Date, Slots = [] },
+            }));
         Answer(async editor =>
         {
             editor.Confirm.RegisterHandler(ctx => ctx.SetOutput(true));
@@ -277,6 +282,47 @@ public sealed class DayPunchPairingEditorLauncherTests
 
         await _pairings.Received(1).DeleteAsync(3, TestPairingDay.Date, Arg.Any<CancellationToken>());
         Assert.Equal(1, _dataVersion.PairingVersion);
+    }
+
+    /// <summary>In at 8 PM, out at 1 AM, then an ordinary day. The first day's editor has
+    /// to show the 1 AM punch as counted, and the second day's has to show it as not -- the
+    /// same split the calculation makes (see PunchAllocator).</summary>
+    [Fact]
+    public async Task A_day_that_ran_past_midnight_opens_with_its_closing_punch_and_the_next_day_without_it()
+    {
+        var nextDay = TestPairingDay.Date.AddDays(1);
+        var following = TestPairingDay.Schedule();
+        following.Date = nextDay;
+        _schedules.GetScheduleEntriesForPeriodAsync(Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<IReadOnlyCollection<int>?>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(new List<ScheduleEntry> { TestPairingDay.Schedule(), following }));
+
+        static AttendanceLog At(int id, DateOnly date, int hour) => new()
+        {
+            Id = id, EmployeeId = 3, Timestamp = date.ToDateTime(new TimeOnly(hour, 0)), Source = AttendanceLogSource.File,
+        };
+        _logs.GetLogsAsync(Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<IReadOnlyCollection<int>?>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(new List<AttendanceLog>
+            {
+                At(1, TestPairingDay.Date, 20), At(2, nextDay, 1), At(3, nextDay, 9), At(4, nextDay, 18),
+            }));
+
+        DayPunchPairingEditorViewModel? opened = null;
+        Answer(editor => { opened = editor; return Task.FromResult(false); });
+
+        static List<DayPunchPairingCellViewModel> Cells(DayPunchPairingEditorViewModel editor) =>
+            [.. editor.Rows.SelectMany(r => new[] { r.InPunch, r.OutPunch }).OfType<DayPunchPairingCellViewModel>()];
+
+        await _launcher.OpenAsync(TestPairingDay.Cruz, TestPairingDay.Date, PunchStatus.Complete, _host.ShowDialog);
+
+        Assert.Equal(PunchStatus.Complete, opened!.PreviewStatus);
+        Assert.Equal([1, 2], Cells(opened).Select(c => c.Punch.Id));
+        Assert.All(Cells(opened), c => Assert.False(c.IsOutsideScheduleWindow));
+
+        await _launcher.OpenAsync(TestPairingDay.Cruz, nextDay, PunchStatus.Complete, _host.ShowDialog);
+
+        Assert.Equal(PunchStatus.Complete, opened!.PreviewStatus);
+        Assert.Equal([3, 4, 2], Cells(opened).Select(c => c.Punch.Id));
+        Assert.Equal([2], Cells(opened).Where(c => c.IsOutsideScheduleWindow).Select(c => c.Punch.Id));
     }
 
     [Fact]

@@ -75,6 +75,8 @@ public partial class SettingsDialog
             this.Bind(ViewModel, vm => vm.FlexMinBreakGapText, v => v.FlexMinBreakGapBox.Text).DisposeWith(d);
             this.Bind(ViewModel, vm => vm.GracePeriodText, v => v.GracePeriodBox.Text).DisposeWith(d);
             this.Bind(ViewModel, vm => vm.LateEarlyGraceMinutesText, v => v.LateEarlyGraceMinutesBox.Text).DisposeWith(d);
+            this.Bind(ViewModel, vm => vm.DuplicatePunchMinutesText, v => v.DuplicatePunchMinutesBox.Text).DisposeWith(d);
+            this.Bind(ViewModel, vm => vm.FlexOvernightMaxHoursText, v => v.FlexOvernightMaxHoursBox.Text).DisposeWith(d);
             this.Bind(ViewModel, vm => vm.NightDiffStart, v => v.NightDiffStartBox.SelectedTime).DisposeWith(d);
             this.Bind(ViewModel, vm => vm.NightDiffEnd, v => v.NightDiffEndBox.SelectedTime).DisposeWith(d);
             this.Bind(ViewModel, vm => vm.CapEarlyClockIn, v => v.CapEarlyClockInCheckBox.IsChecked, on => on, check => check == true)
@@ -152,6 +154,8 @@ public partial class SettingsDialog
         SettingsField.FlexMinBreakGap => FlexMinBreakGapBox,
         SettingsField.GracePeriod => GracePeriodBox,
         SettingsField.LateEarlyGraceMinutes => LateEarlyGraceMinutesBox,
+        SettingsField.DuplicatePunchMinutes => DuplicatePunchMinutesBox,
+        SettingsField.FlexOvernightMaxHours => FlexOvernightMaxHoursBox,
         SettingsField.NightDiffStart => NightDiffStartBox,
         SettingsField.NightDiffEnd => NightDiffEndBox,
         SettingsField.StandardHoursPerDay => StandardHoursPerDayBox,

@@ -20,8 +20,8 @@ namespace ScheduleApp.Attendance;
 /// better *is* known, because a person looked at the day and said so. Guessing on
 /// top of that would silently undo their edit.
 ///
-/// The search boundary
-/// (<see cref="FlexiblePairingBuilder.SearchWindow"/>) and the pairs-to-hours math
+/// Which punches are the day's
+/// (<see cref="FlexibleDayPunches.Select"/>) and the pairs-to-hours math
 /// (<see cref="FlexibleWorkedHours.Populate"/>) are shared with the default path,
 /// so an overridden day's Worked/NightDiff/Remain/Overtime figures are computed
 /// exactly the same way -- only *which punches form which interval* differs. That
@@ -53,11 +53,12 @@ internal sealed class OverriddenFlexibleShiftCalculationStrategy(DayPunchPairing
             summary.CheckIn = restrictedTimeInForDisplay;
         }
 
-        var (searchStart, searchEnd) = FlexiblePairingBuilder.SearchWindow(schedule);
-        var dayPunches = employeePunches
-            .Where(p => p.Timestamp >= searchStart && p.Timestamp <= searchEnd)
-            .OrderBy(p => p.Timestamp)
-            .ToList();
+        // Which punches are the day's is decided exactly as on the default path --
+        // the search boundary, plus the punch after midnight that closes a
+        // still-open clock-in. Only DayPunches is taken from it: the duplicates
+        // FlexibleDayPunches.Normalize would go on to remove stay in, per the
+        // class doc comment.
+        var dayPunches = FlexibleDayPunches.Select(schedule, employeePunches, policy).DayPunches;
 
         // A saved pairing for a day that now has no punches at all (every punch
         // deleted since it was saved) is still an Absent day, not an empty

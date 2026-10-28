@@ -303,4 +303,63 @@ public class OverriddenFlexibleShiftPairingTests
         Assert.Equal(9.0 + 35.0 / 60.0, summary.WorkedHours, precision: 3); // 8:08 -> 17:43
         Assert.Same(firstTap, Assert.Single(result.UnclaimedPunches));
     }
+
+    /// <summary>Two rows covering the same stretch of the clock -- 8:00-17:00 on
+    /// one, 12:00-13:00 on another -- used to both pair and both be summed: ten
+    /// hours out of a nine-hour day, reported Complete. The pair that starts inside
+    /// the other is taken apart instead, so the lunch hour is counted once and the
+    /// day reads Partial with those two punches reported back.</summary>
+    [Fact]
+    public void OverlappingRows_AreNotBothCounted()
+    {
+        var employee = Employee();
+        var schedule = FlexibleSchedule(employee, workTimeHours: 8.0m);
+
+        var morningIn = DevicePunch(employee.Pin, 1, new TimeOnly(8, 0));
+        var lunchOut = DevicePunch(employee.Pin, 2, new TimeOnly(12, 0));
+        var lunchIn = DevicePunch(employee.Pin, 3, new TimeOnly(13, 0));
+        var eveningOut = DevicePunch(employee.Pin, 4, new TimeOnly(17, 0));
+        List<AttendanceLog> punches = [morningIn, lunchOut, lunchIn, eveningOut];
+
+        var pairing = Pairing(employee.Pin,
+            (morningIn, 0, PairingRole.In),
+            (eveningOut, 0, PairingRole.Out),
+            (lunchOut, 1, PairingRole.In),
+            (lunchIn, 1, PairingRole.Out));
+
+        var result = AttendanceCalculator.CalculateShift(schedule, punches, DefaultPolicy, pairing);
+        var summary = Assert.Single(result.Summaries);
+
+        Assert.Equal(9.0, summary.WorkedHours, precision: 3);
+        Assert.Equal(PunchStatus.Partial, summary.Status);
+        Assert.Equal([morningIn, eveningOut], result.ClaimedPunches);
+        Assert.Equal([lunchOut, lunchIn], result.UnclaimedPunches);
+    }
+
+    /// <summary>The guard above is about overlap, not adjacency: a row that starts
+    /// at the very instant the previous one ends is two intervals back to back.</summary>
+    [Fact]
+    public void RowsThatMeetWithoutOverlapping_BothCount()
+    {
+        var employee = Employee();
+        var schedule = FlexibleSchedule(employee, workTimeHours: 8.0m);
+
+        var morningIn = DevicePunch(employee.Pin, 1, new TimeOnly(8, 0));
+        var handover = DevicePunch(employee.Pin, 2, new TimeOnly(12, 0));
+        var handoverAgain = ManualPunch(employee.Pin, 3, new TimeOnly(12, 0));
+        var eveningOut = DevicePunch(employee.Pin, 4, new TimeOnly(16, 0));
+        List<AttendanceLog> punches = [morningIn, handover, handoverAgain, eveningOut];
+
+        var pairing = Pairing(employee.Pin,
+            (morningIn, 0, PairingRole.In),
+            (handover, 0, PairingRole.Out),
+            (handoverAgain, 1, PairingRole.In),
+            (eveningOut, 1, PairingRole.Out));
+
+        var result = AttendanceCalculator.CalculateShift(schedule, punches, DefaultPolicy, pairing);
+        var summary = Assert.Single(result.Summaries);
+
+        Assert.Equal(8.0, summary.WorkedHours, precision: 3);
+        Assert.Equal(PunchStatus.Complete, summary.Status);
+    }
 }
