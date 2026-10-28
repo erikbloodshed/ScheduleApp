@@ -26,6 +26,12 @@ internal static class UiThread
     /// <summary>How long a view test may run before <see cref="RunAsync"/> gives up on it.</summary>
     private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>Waits on a test for at most <see cref="TestTimeout"/> without throwing either its
+    /// failure or the timeout -- the caller looks at whether it finished. Unlike racing it
+    /// against Task.Delay, the timer is cancelled as soon as the test finishes (CA2027).</summary>
+    private const ConfigureAwaitOptions WaitQuietly =
+        ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext;
+
     /// <summary>Interactions waiting for a window of their type to load (see
     /// <see cref="WhenLoaded{T}"/>), oldest first.</summary>
     private static readonly List<(Type WindowType, Action<Window> Interact)> PendingInteractions = [];
@@ -72,7 +78,8 @@ internal static class UiThread
             if (_interactionFailure is { } failure)
                 throw new InvalidOperationException("A window interaction failed.", failure);
         }).Task.Unwrap();
-        if (await Task.WhenAny(run, Task.Delay(TestTimeout)) == run)
+        await run.WaitAsync(TestTimeout).ConfigureAwait(WaitQuietly);
+        if (run.IsCompleted)
         {
             await run;
             return;
@@ -87,7 +94,7 @@ internal static class UiThread
 
         // Let the stuck test unwind (closing its windows ends any modal loop) before the next
         // one starts on this thread.
-        await Task.WhenAny(run, Task.Delay(TestTimeout));
+        await run.WaitAsync(TestTimeout).ConfigureAwait(WaitQuietly);
         throw new TimeoutException($"The view test didn't finish within {TestTimeout.TotalSeconds:0} seconds.");
     }
 
