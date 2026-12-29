@@ -50,7 +50,7 @@ dotnet ef dbcontext optimize --output-dir CompiledModels --namespace ScheduleApp
 
 - **The pay rules are `docs/payroll-policy.md`**, and `PayrollCalculator` wins where they differ. A change to one changes both.
 - **`Shared/` is a copy** (ADR 0017): nothing of ScheduleApp's goes in it.
-- **`../legacy` is the earlier app**, for looking up how something worked. It isn't changed.
+- **The earlier WPF and SQL Server app** is in git at commit `7ae09c4`, in `legacy/`, for looking up how something worked.
 - A change users can see updates `docs/user-manual.md` in the same change.
 - **Check a screen in the window before calling it done**: bUnit has no web view. Two `@(...)` in one attribute with quotes
   between them don't compile: use one `@(a + b)`.

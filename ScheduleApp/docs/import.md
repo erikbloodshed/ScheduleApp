@@ -25,7 +25,8 @@ Run all of this on the PC that has the earlier database, in an administrator Pow
    fingerprint it shows. Don't open the new app before the next step is done.
 
 3. **Copy the data.** `--settings` is the earlier app's own settings file, which names its database and has its attendance and
-   payroll figures:
+   payroll figures. What was changed on its Settings screen is in `C:\ProgramData\ScheduleApp\shared.appsettings.json`, which is
+   read over it (`--shared` names another):
 
    ```powershell
    dotnet run --project src/ScheduleApp.Import -c Release -- `
@@ -53,6 +54,8 @@ Run all of this on the PC that has the earlier database, in an administrator Pow
 - **Everyone who could sign in still can, with the same password, as an administrator.** Go to Settings → Users and give each
   only what they need.
 - An employee's ID can't be changed any more. Someone enrolled under the wrong number is added again under the right one.
+- Something added to the earlier app after the copy isn't in the new one. To copy again, drop the new database, let setup or
+  `ScheduleApp.Server --update-database` make it empty, and run step 3 once more.
 - The earlier database is left as it was. If you have to go back, enable and start the push listener again; what was entered in
   the new app since isn't in the earlier one.
 

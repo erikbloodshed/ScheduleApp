@@ -3,7 +3,7 @@
 ## At a glance
 
 ScheduleApp says who works when, matches the punch clocks' punches to it, and works out pay from both. It took over from a WPF
-app on SQL Server (`legacy/` in the repository), whose attendance and pay rules it keeps.
+app on SQL Server (`legacy/` in git, until commit `7ae09c4`), whose attendance and pay rules it keeps.
 
 | | |
 |---|---|

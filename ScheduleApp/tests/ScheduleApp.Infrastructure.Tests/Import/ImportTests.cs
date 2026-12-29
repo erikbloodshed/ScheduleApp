@@ -104,7 +104,7 @@ public class ImportTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
             """);
         try
         {
-            var file = new EarlierSettings(path);
+            var file = new EarlierSettings(path, path + ".none");
             var (attendance, payroll, clock) = file.Read();
 
             file.ConnectionString.Should().Be("Server=.;Database=Old");
@@ -115,6 +115,42 @@ public class ImportTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
         finally
         {
             File.Delete(path);
+        }
+    }
+
+    [Test]
+    public void What_was_changed_on_the_earlier_apps_Settings_screen_wins_over_the_file_beside_the_app()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        var shared = path + ".shared";
+        File.WriteAllText(path, """
+            {
+              "ConnectionStrings": { "ScheduleDb": "Server=.;Database=Old" },
+              "Attendance": { "DeviceIp": "10.0.0.2", "Policy": { "ClockInBufferAfter": 3.0, "DuplicatePunchMinutes": 7.0 } },
+              "Payroll": { "CompanyName": "Tinapayan" }
+            }
+            """);
+        File.WriteAllText(shared, """
+            {
+              "ConnectionStrings": { "ScheduleDb": "Server=.;Database=Moved" },
+              "Attendance": { "DeviceIp": "10.0.0.17", "Policy": { "ClockInBufferAfter": 2 } },
+              "Payroll": { "Policy": { "NetPayRoundingMultiple": 1 } }
+            }
+            """);
+        try
+        {
+            var file = new EarlierSettings(path, shared);
+            var (attendance, payroll, clock) = file.Read();
+
+            file.ConnectionString.Should().Be("Server=.;Database=Moved");
+            (attendance.ClockInBufferAfter, attendance.DuplicatePunchMinutes).Should().Be((2m, 7m), "what the shared file leaves out is the other's");
+            payroll.NetPayRoundingMultiple.Should().Be(1m);
+            clock.Address.Should().Be("10.0.0.17");
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(shared);
         }
     }
 }
