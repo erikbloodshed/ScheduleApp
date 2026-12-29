@@ -45,7 +45,7 @@ public class StepFactoryTests : IDisposable
 
         steps.Select(step => step.GetType().Name).Should().Equal(
             nameof(CacheSetupStep), nameof(StageFilesStep), nameof(ServiceStep), nameof(KeepBackupsStep), nameof(KeepPostgresPasswordStep), nameof(SetUpServerStep),
-            nameof(CopyDatabaseStep), nameof(UpdateServerDatabaseStep), nameof(SwapFolderStep), nameof(WriteFileStep), nameof(RegistryKeyStep),
+            nameof(CopyServerDatabaseStep), nameof(UpdateServerDatabaseStep), nameof(SwapFolderStep), nameof(WriteFileStep), nameof(RegistryKeyStep),
             nameof(ShortcutStep), nameof(ShortcutStep), nameof(RegistryKeyStep), nameof(FirewallRulesStep), nameof(StartServiceStep), nameof(CheckServerStep));
     }
 

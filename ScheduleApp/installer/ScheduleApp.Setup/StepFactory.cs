@@ -116,7 +116,7 @@ public static class StepFactory
                 yield return new SetUpServerStep(identity, choices.Database, choices.ClockPort, identity.StagedFolder, postgresBin, step.Title);
                 break;
             case StepKind.CopyDatabase:
-                yield return new CopyDatabaseStep(serverRole, choices.Database, step.Title);
+                yield return new CopyServerDatabaseStep(serverRole, choices.Database, plan.Steps.Any(planned => planned.Kind == StepKind.SetUpServer), step.Title);
                 break;
             case StepKind.UpdateDatabase:
                 yield return new UpdateServerDatabaseStep(identity, identity.StagedFolder, step.Title);

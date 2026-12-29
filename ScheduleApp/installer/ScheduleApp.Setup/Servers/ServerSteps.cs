@@ -239,6 +239,25 @@ public sealed class ClockPortStep(InstallIdentity identity, int port, string tit
 }
 
 /// <summary>
+/// The shop's database copied aside, as <see cref="CopyDatabaseStep"/> does. Where there's none yet and this run sets the server
+/// up, there's nothing to undo: <see cref="SetUpServerStep"/>'s undo drops what the update makes, as postgres. The server's own
+/// role can't always: PostgreSQL refuses it while an autovacuum worker is in a database just filled.
+/// </summary>
+public sealed class CopyServerDatabaseStep(PostgresTarget serverRole, string database, bool setsUpServer, string title) : ITransactionStep
+{
+    private readonly CopyDatabaseStep copy = new(serverRole, database, title);
+
+    public string Title => title;
+
+    public async Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) =>
+        setsUpServer && !await Psql.DatabaseExistsAsync(context, serverRole, database, ct).ConfigureAwait(false)
+            ? StepChanges.None
+            : await copy.CaptureAsync(context, ct).ConfigureAwait(false);
+
+    public Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct) => copy.RunAsync(context, detail, ct);
+}
+
+/// <summary>
 /// The shop's data brought up to the new version by the new ScheduleApp Server (--update-database), before its service
 /// starts: the database made where there's none, or else a Before update backup, then the updates, said as they're done.
 /// Nothing of its own to undo: the copy taken before it is put back.
