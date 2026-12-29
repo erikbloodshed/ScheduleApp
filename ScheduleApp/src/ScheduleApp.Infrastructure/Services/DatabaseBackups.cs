@@ -34,7 +34,7 @@ public sealed class DatabaseBackups(
         ],
     };
 
-    /// <summary>The folder is the service's, closed to other Windows users by its setup (Setup-Server.ps1), so it's only made.</summary>
+    /// <summary>The folder is the service's, closed to other Windows users by setup, so it's only made.</summary>
     public override void EnsureFolder() => Directory.CreateDirectory(Folder);
 
     async Task<string> IServerBackups.BackUpAsync(BackupKind kind, CancellationToken cancellationToken) =>

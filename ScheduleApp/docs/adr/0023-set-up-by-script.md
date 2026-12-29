@@ -1,6 +1,6 @@
 # 0023. Set up by script, for now
 
-**Status:** Accepted 2026-12-29. ScheduleApp's own.
+**Status:** Superseded by [ADR 0026](0026-a-setup-program.md), 2026-12-29.
 
 ## Decision
 

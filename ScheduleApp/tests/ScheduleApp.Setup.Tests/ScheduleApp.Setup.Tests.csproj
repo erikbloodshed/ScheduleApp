@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What's ScheduleApp's of its setup (docs/adr/0026): what it asks, plans and is made of, and ScheduleApp Server's address,
+       question and settings. The transaction, the payload and the Windows and PostgreSQL steps are Shared/'s, tested in
+       TinapayanSystems (docs/adr/0017). Finding and checking ScheduleApp Server is tested against the server itself, in
+       Server.Tests (SetupFindsTheServerTests). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\installer\ScheduleApp.Setup\ScheduleApp.Setup.csproj" />
+  </ItemGroup>
+</Project>

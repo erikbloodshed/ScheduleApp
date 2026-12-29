@@ -17,7 +17,7 @@ try
     });
 
     // --fingerprint prints the certificate's fingerprint (making the certificate first if there's none) and stops: what
-    // Setup-Server.ps1 prints for each PC to pin (docs/adr/0003).
+    // setup shows for each PC to pin (docs/adr/0003).
     var fingerprint = ServerCertificate.FingerprintOf(ServerCertificate.LoadOrCreate(ServerHost.DataFolder(app.Configuration)));
     if (args.Contains(ServerCommands.Fingerprint))
     {

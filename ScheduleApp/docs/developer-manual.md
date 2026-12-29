@@ -69,10 +69,28 @@ curl -X POST "http://localhost:8099/iclock/cdata?SN=TEST1&table=ATTLOG&Stamp=0" 
 
 ## 5. Installing
 
-- **The server**: `scripts/Setup-Server.ps1`, as an administrator, on the PC with PostgreSQL. The same command updates it.
-- **Each PC**: `scripts/Install-ScheduleApp.ps1 -ServerAddress https://<server>:5294`. It builds the app, so it needs what
-  section 1 lists. Update the server first: it refuses an app of another version.
-- **A forgotten administrator's password**: `scripts/Reset-Password.ps1 -UserName <user>`, on the server's PC.
+```powershell
+pwsh -File scripts/Build-Installer.ps1            # artifacts\installer\ScheduleApp-Setup-<version>.exe
+pwsh -File scripts/Build-Installer.ps1 -Offline   # with .NET, WebView2 and PostgreSQL inside
+```
 
-A backup is `pg_dump`'s custom format. To restore one, stop the service, set the database aside by renaming it, make an empty
+It also needs Visual Studio's C++ tools. Commit first: the version is the count of commits. **The exe carries the Syncfusion key, so
+keep it within the shop.**
+
+- **Installing and updating**: run it on the server's PC, then on each other PC. The server refuses an app of another version.
+- **With nothing to answer**: `--server --yes`, or `--workstation <the server's PC> --fingerprint <its fingerprint> --yes`. `--help`
+  lists the rest.
+- **The punch clocks' port**: run setup again on the server's PC, or give `--clock-port 8080 --yes`.
+- **What it did** is in `%ProgramData%\ScheduleApp\Setup\Logs`. A setup that was cut short is put back when Windows next starts.
+- **A forgotten administrator's password**: `Reset-Password.ps1 -UserName <user>`, in `Program Files\ScheduleApp\Scripts` on the
+  server's PC.
+
+**Trying a change to setup**: build it, then run `scripts/Test-Setup.ps1` in an administrator PowerShell 7. It installs, updates, repairs and
+uninstalls a test copy (service `ScheduleAppServerTest`, port 5299, database `scheduleapp_setuptest`), failing at points on the
+way, and takes it away again. The shop's own isn't touched.
+
+**Going back to an older version**: uninstall in Settings → Apps, which leaves the data. Restore the `before-update` backup as below.
+Then run the older setup.
+
+A backup is `pg_dump`'s custom format. To restore one, stop the service (`ScheduleAppServer`), set the database aside by renaming it, make an empty
 `scheduleapp`, run `pg_restore --no-owner --single-transaction -d scheduleapp <file>` as the `scheduleapp` role, and start the service.

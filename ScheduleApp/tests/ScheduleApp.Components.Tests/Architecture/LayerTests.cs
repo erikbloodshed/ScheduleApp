@@ -28,10 +28,11 @@ public class LayerTests
         ["Components"] = ["Presentation", "Client", "Tinapayan.Shared.Components"],
         ["Maui"] = ["Components", "Tinapayan.Shared.Windows"],
         ["Import"] = ["Infrastructure"],
+        ["Setup"] = ["Tinapayan.Shared.Setup.Terminal"],
     };
 
-    /// <summary>The folder whose projects are in the layers: the app's and the server's.</summary>
-    private static readonly string[] ProjectFolders = ["src"];
+    /// <summary>The folder whose projects are in the layers: the app's, the server's and setup's.</summary>
+    private static readonly string[] ProjectFolders = ["src", "installer"];
 
     /// <summary>References the layers don't allow that are still there, each with what takes it away.</summary>
     private static readonly Dictionary<string, string> StillThere = new()

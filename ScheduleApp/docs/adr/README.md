@@ -26,6 +26,7 @@ Each file records one decision about how ScheduleApp is built, and why ([0001](0
 | [0020](0020-a-backup-a-day.md) | The server takes a backup a day by itself |
 | [0021](0021-a-new-record-is-saved-once.md) | A new record is saved once, however often it's sent |
 | [0022](0022-the-windows-tabs.md) | The window's tabs |
-| [0023](0023-set-up-by-script.md) | Set up by script, for now |
+| [0023](0023-set-up-by-script.md) | Set up by script, for now (superseded by 0026) |
 | [0024](0024-a-one-time-import.md) | The earlier data comes over once, by a tool that checks it |
 | [0025](0025-holidays-by-the-labor-code.md) | Holidays are paid by the Labor Code |
+| [0026](0026-a-setup-program.md) | A setup program that puts everything back if it fails |

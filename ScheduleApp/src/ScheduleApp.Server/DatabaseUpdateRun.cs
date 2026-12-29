@@ -13,7 +13,7 @@ internal static class DatabaseUpdateRun
 {
     /// <summary>
     /// --update-database: what it did said, and the exit code, 1 for a database a newer server has updated. Setup runs it
-    /// before it starts the service (docs/adr/0023), so an update that can't be made is setup's to say and put back. A server
+    /// before it starts the service (docs/adr/0026), so an update that can't be made is setup's to say and put back. A server
     /// started without it does the same itself (<see cref="DatabaseBeforeServing"/>).
     /// </summary>
     public static Task<int> CommandAsync(WebApplication app) => DatabaseUpdateCommand.RunAsync(

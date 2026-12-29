@@ -37,6 +37,13 @@ Its log is a file a day in its folder's `logs`, the last 31 kept.
 - `--update-database` brings the database up to date and stops.
 - `--reset-password <user>` gives the user the password on standard input's first line (`scripts/Reset-Password.ps1`).
 
+Setup runs the first two (ADR 0026).
+
+## Found by setup
+
+The installed service answers setup's question on UDP port 5294 (`Server:Discovery:Port`): 256 bytes starting `ScheduleApp?1`, answered
+with `ScheduleApp!1`, the PC's name and the HTTPS port. A server run by hand doesn't, unless `Server:Discovery:Enabled` is true.
+
 ## Endpoints
 
 - `GET /status`, without a session: the server's name and version.

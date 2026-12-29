@@ -6,7 +6,7 @@
 
 - The server makes its own certificate and serves HTTPS alone on port 5294. The one exception is the clocks' port (0018).
 - Each PC keeps the certificate's SHA-256 fingerprint. It's shown the first time the app connects, to compare with what
-  `Setup-Server.ps1` printed, and `Client` refuses any other certificate from then on.
+  setup showed on the server's PC, and `Client` refuses any other certificate from then on.
 
 ## Why
 

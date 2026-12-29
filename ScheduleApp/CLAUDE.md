@@ -34,6 +34,8 @@ dotnet ef dbcontext optimize --output-dir CompiledModels --namespace ScheduleApp
 - **Migrations come only from `dotnet ef`.** After a change to the model, regenerate the compiled one too.
 - **Never touch the shop's live programs**: the installed services of ScheduleApp and the shop's other apps, their
   databases, and the earlier app's SQL Server database, which is only ever read.
+- **Never run setup unasked**, nor `scripts/Test-Setup.ps1`: they change the PC, as an administrator. Setup carries the
+  Syncfusion key, so `artifacts/` is never committed or sent anywhere.
 - Never print `pgpass.conf`. Docker isn't used.
 
 ## Rules the build enforces

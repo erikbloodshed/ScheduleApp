@@ -4,7 +4,7 @@ namespace ScheduleApp.ApplicationCore.Rules;
 
 /// <summary>
 /// The server answered with a certificate this PC hasn't pinned (docs/adr/0003): its fingerprint, for an administrator to
-/// compare with the one Setup-Server.ps1 printed, before the PC trusts it.
+/// compare with the one setup showed on the server's PC, before the PC trusts it.
 /// </summary>
 public sealed class UntrustedServerException : UnavailableException
 {

@@ -1,9 +1,14 @@
 <Solution>
+  <Folder Name="/installer/">
+    <Project Path="installer/ScheduleApp.Setup/ScheduleApp.Setup.csproj" />
+  </Folder>
   <Folder Name="/shared/">
     <Project Path="../Shared/src/Tinapayan.Shared.Components/Tinapayan.Shared.Components.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Core/Tinapayan.Shared.Core.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Presentation/Tinapayan.Shared.Presentation.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Setup/Tinapayan.Shared.Setup.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Setup.Terminal/Tinapayan.Shared.Setup.Terminal.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Windows/Tinapayan.Shared.Windows.csproj" />
   </Folder>
   <Folder Name="/src/">
@@ -24,6 +29,7 @@
     <Project Path="tests/ScheduleApp.Infrastructure.Tests/ScheduleApp.Infrastructure.Tests.csproj" />
     <Project Path="tests/ScheduleApp.Presentation.Tests/ScheduleApp.Presentation.Tests.csproj" />
     <Project Path="tests/ScheduleApp.Server.Tests/ScheduleApp.Server.Tests.csproj" />
+    <Project Path="tests/ScheduleApp.Setup.Tests/ScheduleApp.Setup.Tests.csproj" />
     <Project Path="tests/ScheduleApp.Tests.Common/ScheduleApp.Tests.Common.csproj" />
     <Project Path="tests/ScheduleApp.UseCases.Tests/ScheduleApp.UseCases.Tests.csproj" />
   </Folder>

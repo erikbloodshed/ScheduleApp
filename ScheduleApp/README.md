@@ -5,6 +5,7 @@ punches are matched to it, and payroll is worked out from both, with payslips to
 
 - Using it: the **[User Manual](docs/user-manual.md)**.
 - Moving over from the earlier app: **[Bringing the earlier data over](docs/import.md)**.
+- Installing it: **[Developer Manual](docs/developer-manual.md)**, section 5.
 - What it pays, rule by rule: **[Payroll Policy](docs/payroll-policy.md)**.
 
 ## Developing

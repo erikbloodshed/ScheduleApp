@@ -6,6 +6,7 @@ using ScheduleApp.Infrastructure.Services;
 using ScheduleApp.Server.Backups;
 using ScheduleApp.Server.Certificates;
 using ScheduleApp.Server.Changes;
+using ScheduleApp.Server.Discovery;
 using ScheduleApp.Server.Endpoints;
 using ScheduleApp.Server.Errors;
 using ScheduleApp.Server.PunchClocks;
@@ -23,7 +24,7 @@ namespace ScheduleApp.Server;
 /// </summary>
 public static class ServerHost
 {
-    /// <summary>The shop's server folder, where Setup-Server.ps1 puts the service's settings, password file and certificate.</summary>
+    /// <summary>The shop's server folder, where setup puts the service's settings, password file and certificate.</summary>
     public static string ServiceDataFolder { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ScheduleApp", "Server");
 
@@ -36,7 +37,7 @@ public static class ServerHost
 
     /// <summary>
     /// Where the backups go: Backups:Folder, or else beside the data folder, so the service's are
-    /// %ProgramData%\ScheduleApp\Backups, which only the service and administrators can reach (Setup-Server.ps1), and a
+    /// %ProgramData%\ScheduleApp\Backups, which only the service and administrators can reach (setup's KeepBackupsStep), and a
     /// server run by hand keeps its own in the developer's folder, apart from the shop's.
     /// </summary>
     public static string BackupsFolder(IConfiguration configuration) =>
@@ -44,7 +45,7 @@ public static class ServerHost
 
     /// <summary>
     /// The server run until it's stopped. One stopped as it starts is then stopped like any other: by Windows, as setup puts
-    /// a failed install back (docs/adr/0023) or while it waits for PostgreSQL, or by itself, with a database it can't make
+    /// a failed install back (docs/adr/0026) or while it waits for PostgreSQL, or by itself, with a database it can't make
     /// ready (DatabaseBeforeServing). Windows is told so before the program ends: it takes one that ends without a word for
     /// a crash, whose report keeps its files held a while, and starts it again.
     /// </summary>
@@ -82,8 +83,8 @@ public static class ServerHost
         });
         builder.Configuration.AddJsonFile("server.json", optional: true);
 
-        // The PC's own settings, which Setup-Server.ps1 writes beside the certificate: the database's connection, with the
-        // service's own password file. A run given its data folder (setup's, or a test copy of the server, docs/adr/0023)
+        // The PC's own settings, which setup writes beside the certificate: the database's connection, with the
+        // service's own password file. A run given its data folder (setup's, or a test copy of the server, docs/adr/0026)
         // reads that folder's, never the shop's.
         var givenDataFolder = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(settings).Build()["Server:DataFolder"];
         builder.Configuration.AddJsonFile(Path.Combine(givenDataFolder ?? ServiceDataFolder, "server.json"), optional: true);
@@ -117,6 +118,10 @@ public static class ServerHost
         services.AddCallers();
         services.AddSignalR().AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
         services.AddSingleton<IChangeFeed, HubChangeFeed>();
+
+        // Setup's question on the shop's network, answered by the service (docs/adr/0026).
+        services.AddSingleton<DiscoveryResponder>();
+        services.AddHostedService(provider => provider.GetRequiredService<DiscoveryResponder>());
 
         var clocks = ClockListening.Of(builder.Configuration);
         if (clocks is not null)

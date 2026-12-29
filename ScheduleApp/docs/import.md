@@ -3,11 +3,12 @@
 `ScheduleApp.Import` copies everything from the earlier ScheduleApp's SQL Server database into the new one, once. It only reads
 the earlier database. It keeps what it wrote only when every row and every payroll's net pay come out the same.
 
-Run all of this on the PC that has both databases, in an administrator PowerShell 7, from this folder.
+Run all of this on the PC that has the earlier database, in an administrator PowerShell 7, from this folder.
 
 ## Before
 
-- PostgreSQL 19 is installed, and you know its postgres password.
+- `ScheduleApp-Setup-<version>.exe` is built ([Developer Manual](developer-manual.md), section 5).
+- If PostgreSQL 19 is on the PC already, you know its postgres password. Setup installs it otherwise.
 - Everyone has closed the earlier app.
 - Pick a quiet hour. Punches made meanwhile stay in the clocks, and come in at the end.
 
@@ -20,13 +21,8 @@ Run all of this on the PC that has both databases, in an administrator PowerShel
    Set-Service ScheduleAppPushListener -StartupType Disabled
    ```
 
-2. **Set the new server up**, without a port for the clocks yet:
-
-   ```powershell
-   pwsh -File scripts/Setup-Server.ps1
-   ```
-
-   Keep the fingerprint it prints. Don't open the new app before the next step is done.
+2. **Run setup** and choose the server's PC. It installs the server and the app, and takes nothing from the clocks yet. Keep the
+   fingerprint it shows. Don't open the new app before the next step is done.
 
 3. **Copy the data.** `--settings` is the earlier app's own settings file, which names its database and has its attendance and
    payroll figures:
@@ -41,16 +37,13 @@ Run all of this on the PC that has both databases, in an administrator PowerShel
    kept, the new database is still empty: put right what it names, and run it again. Use `--from` with a SQL Server connection when
    the settings file names another database than the one you want.
 
-4. **Let the clocks in**, on the port they already send to:
-
-   ```powershell
-   pwsh -File scripts/Setup-Server.ps1 -ClockPort 8080
-   ```
+4. **Let the clocks in**, on the port they already send to: run setup again, choose **Change the punch clocks' port** and give
+   8080.
 
    On the same PC and port, nothing changes on the clocks. If the server is on another PC, set the server address in each
    clock's menu.
 
-5. **Install the app** on each PC (`scripts/Install-ScheduleApp.ps1`), and compare the fingerprint it shows with step 2's.
+5. **Run setup on each other PC**, as a workstation. It finds the server. Compare the fingerprint it shows with step 2's.
 
 6. **Check the last day's punches** in Attendance → Punch Records. If some are missing, use Send Again on the Punch Clocks
    screen, or Fetch from Clock.

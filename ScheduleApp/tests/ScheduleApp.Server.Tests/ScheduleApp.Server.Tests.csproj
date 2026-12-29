@@ -10,5 +10,7 @@
     <ProjectReference Include="..\ScheduleApp.Tests.Common\ScheduleApp.Tests.Common.csproj" />
     <!-- What setup reads of the server's log (Starting/DatabaseBeforeServingTests). -->
     <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Setup\Tinapayan.Shared.Setup.csproj" />
+    <!-- Setup finding this server on the network (Discovery/SetupFindsTheServerTests). -->
+    <ProjectReference Include="..\..\installer\ScheduleApp.Setup\ScheduleApp.Setup.csproj" />
   </ItemGroup>
 </Project>
