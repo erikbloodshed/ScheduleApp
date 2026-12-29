@@ -1,0 +1,15 @@
+@* A yes or no a day may leave to the employee's own: that first, saying what it is, then the two answers. *@
+<PickField ID="@ID" TItem="int" Items="[0, 1, 2]" TextOf="i => TextOf(AnswerOf(i))" Value="@(Value switch { null => 0, true => 1, false => 2 })"
+           ValueChanged="i => ValueChanged.InvokeAsync(AnswerOf(i))" />
+
+@code {
+    [Parameter] public string? ID { get; set; }
+
+    [Parameter] public bool? Value { get; set; }
+
+    [Parameter] public EventCallback<bool?> ValueChanged { get; set; }
+
+    [Parameter, EditorRequired] public Func<bool?, string> TextOf { get; set; } = null!;
+
+    private static bool? AnswerOf(int place) => place switch { 1 => true, 2 => false, _ => null };
+}

@@ -1,0 +1,32 @@
+@* What an employee's days start with, and how far about their times punches are looked for. A blank is the company's (Settings). *@
+<div class="employee-tab">
+    <p class="caption">Blank uses the company's own, in Settings.</p>
+    <FormRow Label="Default Work Time" For="employee-work-time">
+        <NumberField ID="employee-work-time" TValue="decimal?" Min="0" Max="24" Suffix="hours" Value="Form.DefaultWorkTimeHours" CssClass="field-narrow"
+                     ValueChanged="v => State.Form = Form with { DefaultWorkTimeHours = v }" />
+    </FormRow>
+    <h3 class="form-subheader">Clock-In Window</h3>
+    <FormRow Label="Before Time In" For="employee-in-before">
+        <NumberField ID="employee-in-before" TValue="decimal?" Min="0" Max="24" Suffix="hours" Value="Form.ClockInBufferBeforeHours" CssClass="field-narrow"
+                     ValueChanged="v => State.Form = Form with { ClockInBufferBeforeHours = v }" />
+    </FormRow>
+    <FormRow Label="After Time In" For="employee-in-after">
+        <NumberField ID="employee-in-after" TValue="decimal?" Min="0" Max="24" Suffix="hours" Value="Form.ClockInBufferAfterHours" CssClass="field-narrow"
+                     ValueChanged="v => State.Form = Form with { ClockInBufferAfterHours = v }" />
+    </FormRow>
+    <h3 class="form-subheader">Clock-Out Window</h3>
+    <FormRow Label="Before Time Out" For="employee-out-before">
+        <NumberField ID="employee-out-before" TValue="decimal?" Min="0" Max="24" Suffix="hours" Value="Form.ClockOutBufferBeforeHours" CssClass="field-narrow"
+                     ValueChanged="v => State.Form = Form with { ClockOutBufferBeforeHours = v }" />
+    </FormRow>
+    <FormRow Label="After Time Out" For="employee-out-after">
+        <NumberField ID="employee-out-after" TValue="decimal?" Min="0" Max="24" Suffix="hours" Value="Form.ClockOutBufferAfterHours" CssClass="field-narrow"
+                     ValueChanged="v => State.Form = Form with { ClockOutBufferAfterHours = v }" />
+    </FormRow>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EmployeesState State { get; set; } = null!;
+
+    private EmployeeDetail Form => State.Form;
+}

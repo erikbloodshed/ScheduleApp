@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The app's side of the wire (docs/adr/0002): each use case over HTTPS to ScheduleApp Server, the pinned certificate
+       (docs/adr/0003), the session (docs/adr/0004) and the live changes (docs/adr/0005). Never references Infrastructure. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ScheduleApp.UseCases\ScheduleApp.UseCases.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScheduleApp.Server.Tests" />
+  </ItemGroup>
+</Project>

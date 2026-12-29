@@ -1,0 +1,18 @@
+@* A share kept as a fraction (0.25) and typed as a percentage (25). *@
+<NumberField TValue="decimal?" ID="@ID" Value="Value * 100" ValueChanged="v => ValueChanged.InvokeAsync(v is { } typed ? typed / 100 : AllowEmpty ? null : 0)"
+             Format="#,0.####" Min="0" Max="1000" Suffix="%" Placeholder="@Placeholder" Tooltip="@Tooltip" CssClass="field-narrow" />
+
+@code {
+    [Parameter] public string? ID { get; set; }
+
+    [Parameter] public decimal? Value { get; set; }
+
+    [Parameter] public EventCallback<decimal?> ValueChanged { get; set; }
+
+    /// <summary>Whether an emptied box is no share at all, rather than 0.</summary>
+    [Parameter] public bool AllowEmpty { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public string? Tooltip { get; set; }
+}

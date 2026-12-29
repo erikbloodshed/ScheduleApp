@@ -1,0 +1,251 @@
+@implements IAsyncDisposable
+@inject MainMenuState Menu
+@inject TimeProvider Time
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+@* The Menu: one panel over the screen, always the same size, the modules down its left and the entries of the
+   one showing on the right, the two in the module's colour. It opens on the module of the screen showing, from the title
+   bar's button or F10. Pointing at a module shows its entries once the pointer has rested on it, so one crossed on the way to
+   an entry shows nothing. Up and Down go round the modules, or the entries; Right and Left go between the two. An entry
+   chosen, Esc, a click anywhere else, the cursor leaving it or a move to another screen (Alt+Left) closes it; what it takes to
+   know of these outside the panel is main-menu.js's. *@
+@{
+    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    _redraws?.Drawn();
+}
+@if (Menu.Showing is { } showing)
+{
+    var modules = Menu.Modules;
+    var groups = Menu.GroupsOf(showing);
+    <div class="main-menu-behind"></div>
+    <nav class="main-menu @showing.Tint" aria-label="Menu" tabindex="-1" @onkeydown="OnKeyAsync" @onmouseleave="StopPointing">
+        <div class="main-menu-modules">
+            @foreach (var module in modules)
+            {
+                <button @key="module" type="button" class="main-menu-module @(module == showing ? "active" : null)"
+                        aria-expanded="@(module == showing ? "true" : "false")" tabindex="@(module == showing ? 0 : -1)"
+                        @ref="_moduleButtons[module]" @onclick="() => ShowNow(module)" @onmouseenter="() => PointAsync(module)">
+                    <Icon Of="module.Icon" />
+                    <span>@module.Label</span>
+                </button>
+            }
+        </div>
+        <div class="main-menu-entries" @onmouseenter="StopPointing">
+            @foreach (var group in groups)
+            {
+                <div class="main-menu-group">
+                    @foreach (var entry in group)
+                    {
+                        <button @key="entry" type="button" class="main-menu-entry" aria-current="@(Menu.IsShowing(entry) ? "page" : null)"
+                                @ref="_entryButtons[entry]" @onfocus="() => _entryAt = entry" @onblur="() => _entryAt = null"
+                                @onclick="() => Menu.ChooseAsync(entry)">
+                            <Icon Of="entry.Icon" />
+                            <span>@entry.Label</span>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    </nav>
+}
+
+@code {
+    /// <summary>The title bar's button, which takes the cursor back as Esc closes the Menu.</summary>
+    public const string ButtonId = "main-menu-button";
+
+    // How long the pointer rests on a module before its entries show.
+    private static readonly TimeSpan Rest = TimeSpan.FromMilliseconds(120);
+
+    private readonly Dictionary<MenuModule, ElementReference> _moduleButtons = [];
+    private readonly Dictionary<MenuEntry, ElementReference> _entryButtons = [];
+    private RedrawGate? _redraws;
+    private CancellationTokenSource? _pointing;
+    private DotNetObjectReference<MainMenu>? _self;
+    private IJSObjectReference? _script;
+    private IJSObjectReference? _watch;
+    private bool _disposed;
+
+    /// <summary>The entry with the cursor; null while a module has it.</summary>
+    private MenuEntry? _entryAt;
+
+    /// <summary>Whether the pointer has moved since the Menu opened: until then it points at nothing (main-menu.js).</summary>
+    private bool _pointerMoved;
+
+    /// <summary>The module under the pointer.</summary>
+    private MenuModule? _under;
+
+    /// <summary>Whether the Menu was open at the last drawing, so the cursor goes to it only as it opens.</summary>
+    private bool _wasOpen;
+
+    protected override void OnInitialized()
+    {
+        _redraws = new RedrawGate(InvokeAsync, StateHasChanged);
+        Menu.Changed += OnMenuChanged;
+        Navigation.LocationChanged += OnMoved;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _script = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/ScheduleApp.Components/main-menu.js");
+            if (_script is not null && !_disposed)
+            {
+                _watch = await _script.InvokeAsync<IJSObjectReference>("watchMenu", _self).KeepUnlessGoneAsync(() => _disposed);
+            }
+        }
+
+        var opened = Menu.IsOpen && !_wasOpen;
+        _wasOpen = Menu.IsOpen;
+        if (opened && Menu.Showing is { } showing)
+        {
+            await _moduleButtons[showing].FocusAsync();
+        }
+    }
+
+    /// <summary>F10, from anywhere in the window, or Esc while the Menu is open.</summary>
+    [JSInvokable]
+    public Task ToggleFromKeyAsync() => InvokeAsync(() => Menu.IsOpen ? CloseToButtonAsync() : Open());
+
+    /// <summary>A press outside the Menu, or the cursor gone elsewhere, where it stays.</summary>
+    [JSInvokable]
+    public Task CloseFromPageAsync() => InvokeAsync(Menu.Close);
+
+    /// <summary>The pointer's first move since the Menu opened: the module it lies on is pointed at now.</summary>
+    [JSInvokable]
+    public Task PointerMovedAsync() => InvokeAsync(() =>
+    {
+        _pointerMoved = true;
+        return _under is { } under ? PointAsync(under) : Task.CompletedTask;
+    });
+
+    private Task Open()
+    {
+        Menu.Open();
+        return Task.CompletedTask;
+    }
+
+    private void ShowNow(MenuModule module)
+    {
+        StopPointing();
+        Menu.Show(module);
+    }
+
+    private async Task PointAsync(MenuModule module)
+    {
+        StopPointing();
+        _under = module;
+        if (!_pointerMoved)
+        {
+            return;
+        }
+
+        var pointing = _pointing = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(Rest, Time, pointing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // The pointer went on.
+            return;
+        }
+
+        // The cursor goes along: left on an entry, it would go with the entry, and the keys with it.
+        if (Menu.IsOpen && Menu.Showing != module)
+        {
+            _entryAt = null;
+            Menu.Show(module);
+            await _moduleButtons[module].FocusAsync();
+        }
+    }
+
+    private void StopPointing()
+    {
+        _under = null;
+        _pointing?.Cancel();
+        _pointing?.Dispose();
+        _pointing = null;
+    }
+
+    private async Task OnKeyAsync(KeyboardEventArgs e)
+    {
+        if (Menu.Showing is not { } showing)
+        {
+            return;
+        }
+
+        List<MenuEntry> entries = [.. Menu.GroupsOf(showing).SelectMany(group => group)];
+        switch (e.Key)
+        {
+            case "ArrowDown" or "ArrowUp" when _entryAt is { } at:
+                await _entryButtons[Next(entries, at, e.Key)].FocusAsync();
+                break;
+            case "ArrowDown" or "ArrowUp":
+                var next = Next(Menu.Modules, showing, e.Key);
+                ShowNow(next);
+                await _moduleButtons[next].FocusAsync();
+                break;
+            case "ArrowRight" when _entryAt is null:
+                await _entryButtons[entries[0]].FocusAsync();
+                break;
+            case "ArrowLeft" when _entryAt is not null:
+                await _moduleButtons[showing].FocusAsync();
+                break;
+        }
+    }
+
+    // The one after, or before, going round at the end.
+    private static T Next<T>(IReadOnlyList<T> all, T at, string key)
+    {
+        var index = all.TakeWhile(one => !Equals(one, at)).Count();
+        return all[(index + (key == "ArrowDown" ? 1 : all.Count - 1)) % all.Count];
+    }
+
+    private async Task CloseToButtonAsync()
+    {
+        Menu.Close();
+        await JS.InvokeVoidAsync("tinapayan.focus", ButtonId);
+    }
+
+    // Back and Forward, by their keys or a mouse's buttons: the Menu goes with the screen it was opened on. The same screen's
+    // address following its tabs, as a load ends, leaves it open.
+    private void OnMoved(object? sender, LocationChangedEventArgs e) => InvokeAsync(Menu.CloseIfScreenChanged);
+
+    private void OnMenuChanged()
+    {
+        if (!Menu.IsOpen)
+        {
+            StopPointing();
+            _entryAt = null;
+            _pointerMoved = false;
+        }
+
+        _redraws?.Request();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        Menu.Changed -= OnMenuChanged;
+        Navigation.LocationChanged -= OnMoved;
+        Menu.Close();
+        StopPointing();
+        await _watch.StopAsync();
+        if (_script is not null)
+        {
+            try
+            {
+                await _script.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page has gone: nothing left to let go of.
+            }
+        }
+
+        _self?.Dispose();
+    }
+}

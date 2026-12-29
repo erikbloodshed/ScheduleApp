@@ -1,0 +1,57 @@
+@using System.Globalization
+@inherits ScreenBase<ServerBackupsState>
+@implements IReloadsOnChanges
+
+@* Settings → Backups, an administrator's alone (docs/adr/0020): ScheduleApp Server's backups, on its own PC, and the second folder the
+   automatic ones are copied to. *@
+<div class="card-wrap">
+    <section class="card backups-card">
+        @if (State!.BackupStatus is { IsDaily: false })
+        {
+            <p class="caption">No daily backup: server not running as a service.</p>
+        }
+        @if (State!.BackupStatus?.BackupProblem is { } backupProblem)
+        {
+            <p class="warning-text">@backupProblem ScheduleApp Server tries again within the hour.</p>
+        }
+        <FormRow Label="Also Copy To" For="backup-copy-folder">
+            <TextField ID="backup-copy-folder" @bind-Value="State!.CopyFolder" Placeholder="E:\ScheduleApp Backups"
+                       Tooltip="Holds all ScheduleApp data: restrict access" />
+            <CommandButton Command="State!.SaveCopyFolderCommand" Icon="AppIcon.Save" Label="Set" Tooltip="Copies the latest backup now" />
+            <CommandButton Command="State!.StopCopyingCommand" Icon="AppIcon.Cancel" Label="Stop Copying" Tooltip="Existing copies are kept" />
+        </FormRow>
+        @if (State!.BackupStatus?.CopyProblem is { } copyProblem)
+        {
+            <p class="warning-text">@copyProblem</p>
+        }
+        <FormRow Label="Last Proved">
+            <span id="backup-proof" class="read-only-text" data-title="Weekly test restore; live data untouched">@(State!.BackupStatus?.Proof ?? "Not yet")</span>
+        </FormRow>
+        @if (State!.BackupStatus?.ProofProblem is { } proofProblem)
+        {
+            <p class="warning-text">@proofProblem ScheduleApp Server tries again tomorrow.</p>
+        }
+        <div class="button-row">
+            <CommandButton Command="State!.BackUpCommand" Icon="AppIcon.Download" Label="Back Up Now" />
+        </div>
+        <table class="sheet-table form-extra">
+            <thead><tr><th>File</th><th>Taken</th><th class="number">Size (MB)</th></tr></thead>
+            <tbody>
+                @foreach (var backup in State!.Backups)
+                {
+                    <tr @key="backup.Name">
+                        <td>@backup.Name</td>
+                        <td>@backup.TakenAt.ToString("g", CultureInfo.CurrentCulture)</td>
+                        <td class="number">@((backup.Bytes / 1_048_576m).ToString("N1", CultureInfo.CurrentCulture))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.ServerSettings];
+}

@@ -1,0 +1,14 @@
+@* A period: its two ends, and a step to the half month before or after. *@
+<div class="button-row period-picker">
+    <CommandButton Command="Period.PreviousCommand" Icon="AppIcon.Back" Tooltip="Previous half month" />
+    <DateField ID="@($"{ID}-from")" Value="Period.From" ValueChanged="d => Period.SetFrom(d ?? Period.From)" />
+    <span>to</span>
+    <DateField ID="@($"{ID}-to")" Value="Period.To" ValueChanged="d => Period.SetTo(d ?? Period.To)" />
+    <CommandButton Command="Period.NextCommand" Icon="AppIcon.Forward" Tooltip="Next half month" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PeriodPart Period { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string ID { get; set; } = null!;
+}

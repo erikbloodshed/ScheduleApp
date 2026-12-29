@@ -1,0 +1,744 @@
+/* The screens' own: the staff beside a screen, the calendar, the attendance tables, payroll and the punch clocks. */
+
+/* ---- What a screen shares. ---- */
+.link-button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-sf-primary);
+    font: inherit;
+    cursor: pointer;
+}
+
+.link-button:hover {
+    text-decoration: underline;
+}
+
+.field-pair {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tick-list {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.time-field {
+    display: inline-block;
+    width: 130px;
+}
+
+/* What a long table scrolls in, in a card as tall as the page. */
+.fill-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.page-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.page-table th,
+.page-table td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--card-border);
+    text-align: left;
+}
+
+.page-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--card-background);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.page-table tfoot th {
+    position: sticky;
+    bottom: 0;
+    background: var(--card-background);
+    border-top: 1px solid var(--card-border);
+}
+
+.page-table .number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.page-table tr.active {
+    background: var(--accent-soft);
+}
+
+.row-buttons {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.amount {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.below-zero {
+    color: #d20f39;
+}
+
+/* ---- The staff down the left of a screen (Shared/StaffList). ---- */
+.staff-list {
+    flex: 0 0 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+}
+
+.staff-list-bar {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+}
+
+.staff-list-rows {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--card-border);
+    background: var(--list-background);
+}
+
+.staff-group,
+.staff-row {
+    display: flex;
+    align-items: center;
+    height: 24px;
+    padding-left: 6px;
+}
+
+.staff-group {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--card-background);
+    border-bottom: 1px solid var(--card-border);
+    font-weight: 600;
+}
+
+.staff-row {
+    padding-left: 18px;
+}
+
+.staff-group > input,
+.staff-row > input {
+    flex: none;
+    margin: 0 6px 0 0;
+    accent-color: var(--color-sf-primary);
+}
+
+.staff-group > button,
+.staff-row > button {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px 0 2px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.staff-group .caption,
+.staff-row .caption {
+    margin: 0 0 0 auto;
+    font-weight: 400;
+}
+
+.staff-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.staff-row:hover {
+    background: var(--card-background);
+}
+
+.staff-row.active {
+    background: var(--accent-soft);
+    color: var(--accent-foreground);
+}
+
+.staff-none {
+    margin: 8px;
+}
+
+/* In a dialog it's the dialog's whole content. */
+.staff-dialog .e-dlg-content,
+.staff-dialog .tooltips-host {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.staff-dialog .staff-list {
+    flex: 1;
+    padding: 0;
+    border: none;
+}
+
+/* ---- Employees. ---- */
+.employee-tab {
+    max-width: 440px;
+    padding-top: 12px;
+}
+
+.employee-pay {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 0 32px;
+    max-width: 880px;
+}
+
+.employee-tab .form-subheader:first-child {
+    margin-top: 0;
+}
+
+.holidays-card {
+    width: 640px;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* ---- The Schedule screen's month. A day's colour is its type's, everywhere it's shown. ---- */
+.day-normal { --day: #ddeeff; }
+.day-leave { --day: #ffe0b2; }
+.day-flexible { --day: #dcf5e0; }
+.day-split { --day: #b2e5ef; }
+.day-business { --day: #e5dbff; }
+.day-rest { --day: #f8c6dc; }
+
+.card-wrap:has(> .list-card) > .card.schedule-card,
+.card-wrap:has(> .list-card) > .card.table-screen,
+.card-wrap:has(> .list-card) > .card.payslip-form {
+    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.schedule-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.schedule-heading .button-row {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.schedule-month {
+    min-width: 150px;
+    margin: 0;
+    text-align: center;
+}
+
+.schedule-who {
+    flex: 1;
+    min-width: 120px;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.schedule-hint {
+    margin: 0;
+}
+
+.month {
+    flex: 1;
+    min-height: 420px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: auto repeat(6, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid var(--card-border);
+    background: var(--card-border);
+    user-select: none;
+}
+
+.month-day-name {
+    padding: 4px 0;
+    background: var(--card-background);
+    font-weight: 600;
+    text-align: center;
+}
+
+.month-cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 0;
+    padding: 4px 6px;
+    overflow: hidden;
+    border: none;
+    background: var(--day, var(--list-background));
+    color: var(--heading-foreground);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.month-date {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.red-day .month-date,
+.month-holiday {
+    color: #d20f39;
+}
+
+.today .month-date {
+    padding: 0 6px;
+    border-radius: 9px;
+    background: var(--color-sf-primary);
+    color: #fff;
+}
+
+.month-holiday {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    max-width: 65%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.month-type {
+    font-weight: 600;
+}
+
+.month-text {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.other-month {
+    opacity: 0.5;
+}
+
+.month-cell:hover {
+    filter: brightness(0.97);
+}
+
+.month-cell.picked {
+    box-shadow: inset 0 0 0 2px var(--color-sf-primary);
+}
+
+.month-cell:focus-visible {
+    outline: 2px solid var(--color-sf-primary-dark);
+    outline-offset: -4px;
+}
+
+/* What the day's punches came to, in its corner: a tick, a dot, or a star. */
+.month-mark {
+    position: absolute;
+    right: 6px;
+    bottom: 4px;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.mark-complete { color: #40a02b; }
+.mark-complete::before { content: "✓"; font-weight: 700; }
+.mark-partial { color: #fe640b; }
+.mark-partial::before { content: "●"; }
+.mark-absent { color: #d20f39; }
+.mark-absent::before { content: "●"; }
+.mark-business { color: #8839ef; }
+.mark-business::before { content: "★"; }
+
+.apply-who {
+    margin: 0 0 12px;
+}
+
+.apply-more {
+    margin-top: 12px;
+}
+
+.apply-more > summary {
+    margin-bottom: 12px;
+    color: var(--color-sf-primary);
+    cursor: pointer;
+}
+
+.window-table th {
+    text-align: left;
+    font-weight: 600;
+}
+
+.window-table td {
+    padding: 2px 6px 2px 0;
+}
+
+.window-table .time-field {
+    width: 118px;
+}
+
+.window-table .number-field {
+    width: 70px;
+}
+
+/* ---- A table that fills the screen (Attendance). ---- */
+.report-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.report-heading .section-header {
+    margin: 0;
+    margin-right: auto;
+}
+
+.period-picker {
+    align-items: center;
+}
+
+.period-picker .date-field {
+    flex: 0 0 152px;
+}
+
+.report-lines {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+}
+
+.status-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.status-chip {
+    padding: 2px 10px;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    background: var(--list-background);
+    color: var(--heading-foreground);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.status-chip:hover {
+    background: var(--card-background);
+}
+
+.status-chip.picked {
+    border-color: var(--color-sf-primary);
+    background: var(--accent-soft);
+    color: var(--accent-foreground);
+}
+
+.status-complete { color: #40a02b; }
+.status-partial { color: #fe640b; }
+.status-absent { color: #d20f39; }
+.status-leave { color: #7c7f93; }
+.status-business { color: #8839ef; }
+.status-rest { color: #179299; }
+
+.manual-punch {
+    font-style: italic;
+}
+
+.attendance-summary .line-grid {
+    min-width: 1660px;
+}
+
+.punch-table .line-grid {
+    min-width: 1060px;
+}
+
+.report-lines .line-grid th.col-id { width: 56px; }
+.line-grid th.col-department { width: 120px; }
+.line-grid th.col-type { width: 100px; }
+.line-grid th.col-date { width: 92px; }
+.line-grid th.col-time { width: 78px; }
+.line-grid th.col-hours { width: 64px; }
+.line-grid th.col-status { width: 104px; }
+.line-grid th.col-when { width: 160px; }
+.line-grid th.col-clock { width: 110px; }
+.line-grid th.col-buttons { width: 52px; }
+
+.cell-buttons {
+    display: flex;
+    gap: 2px;
+}
+
+.cell-buttons button {
+    width: 22px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+.cell-buttons button:hover {
+    background: var(--accent-soft);
+    color: var(--accent-foreground);
+}
+
+/* ---- The punches of a day (Attendance/PunchDayDialog). ---- */
+.punch-day-shape {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+
+.day-swatch {
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--day);
+    font-weight: 600;
+}
+
+.pair-table {
+    width: 100%;
+    margin-bottom: 8px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.pair-table th:first-child {
+    width: 28px;
+}
+
+.pair-table th,
+.pair-table td {
+    padding: 4px;
+    border-bottom: 1px solid var(--card-border);
+    text-align: left;
+}
+
+.pair-table .caption {
+    margin: 0;
+}
+
+.pair-cell.takes-punch {
+    background: var(--color-sf-primary-lighter);
+}
+
+.punch-chip {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    background: var(--list-background);
+}
+
+.punch-chip button,
+.punch-place {
+    height: 26px;
+    padding: 0 8px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.punch-chip.held {
+    border-color: var(--color-sf-primary);
+    background: var(--accent-soft);
+}
+
+.punch-chip.outside {
+    opacity: 0.5;
+}
+
+.punch-chip.unpaired {
+    border-color: #fe640b;
+}
+
+.punch-place {
+    border: 1px dashed var(--card-border);
+    border-radius: 6px;
+    color: var(--muted-foreground);
+}
+
+.punch-place:hover {
+    border-color: var(--color-sf-primary);
+    color: var(--color-sf-primary);
+}
+
+.facts-row {
+    display: flex;
+    gap: 24px;
+    margin: 12px 0;
+}
+
+.facts-row dt {
+    color: var(--muted-foreground);
+}
+
+.facts-row dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+/* ---- Payroll. ---- */
+.payroll-screen {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+}
+
+.payroll-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 16px;
+}
+
+.payroll-bar .caption {
+    margin: 0;
+}
+
+.payroll-bar .payroll-pick {
+    width: 260px !important;
+}
+
+.payroll-total {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 8px 0;
+}
+
+.card.payslip-form {
+    overflow: auto;
+}
+
+.payslip-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 0 40px;
+    max-width: 900px;
+}
+
+.pay-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 26px;
+}
+
+.pay-line .link-button {
+    margin-left: 6px;
+}
+
+.pay-line .pay-amount {
+    flex: 0 0 110px;
+}
+
+.pay-item {
+    padding-left: 16px;
+}
+
+.pay-type {
+    color: var(--muted-foreground);
+}
+
+.pay-description {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-sf-border);
+    border-radius: 4px;
+    font: inherit;
+}
+
+.pay-description:focus {
+    border-color: var(--color-sf-primary);
+    outline: none;
+}
+
+.pay-subtotal {
+    border-top: 1px solid var(--card-border);
+    font-weight: 600;
+}
+
+.net-pay {
+    max-width: 900px;
+    padding: 6px 0;
+    border-top: 2px solid var(--heading-foreground);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.waived {
+    text-decoration: line-through;
+}
+
+.payslip-days {
+    flex: none;
+}
+
+/* ---- Punch Clocks. ---- */
+.clocks-card {
+    flex: 0 1 620px;
+}
+
+.activity-card {
+    flex: 1;
+    min-width: 320px;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.clocks-card .button-row {
+    align-items: center;
+}

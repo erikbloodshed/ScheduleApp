@@ -1,0 +1,46 @@
+@inherits ScreenBase<DepartmentsState>
+@implements IReloadsOnChanges
+@inject Prompts Prompts
+
+@* Settings → Departments: each saved as it's added or renamed, so there's nothing to save. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        @if (State!.MayEdit)
+        {
+            <div class="button-row">
+                <TextField ID="department-name" Value="@State.NewName" ValueChanged="v => State!.NewName = v ?? string.Empty" Placeholder="New department" OnEnter="() => Commands.Run(State!.AddCommand)" />
+                <CommandButton Command="State.AddCommand" Icon="AppIcon.Add" Label="Add" />
+            </div>
+        }
+        <table class="sheet-table">
+            <thead><tr><th>Department</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var department in State.Departments)
+                {
+                    <tr @key="department.Id">
+                        <td>@department.Name</td>
+                        <td class="row-buttons">
+                            @if (State.MayEdit)
+                            {
+                                <ActionButton Icon="AppIcon.Rename" Flat="true" Tooltip="Rename" OnClick="() => State!.RenameAsync(department)" />
+                                <ActionButton Icon="AppIcon.Delete" Flat="true" Tooltip="Delete" OnClick="() => State!.DeleteAsync(department)" />
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Employees];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskName.RegisterHandler(async i => i.SetOutput(await Prompts.AskAsync(i.Input))));
+    }
+}

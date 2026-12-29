@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The apps' setup (docs/adr/0003-one-setup.md): its rules, as Presentation holds the screens' (what this PC has and lacks,
+       what's asked and what's installed, PostgreSQL's password), and the install's steps with how each is put back. No
+       console UI: Tinapayan.Shared.Setup.Terminal is that, and each app's setup fills in what it installs
+       (AppDescription). It's compiled into a NativeAOT exe, so the trimming and AOT analyzers check it as it's built. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- LibraryImport's generated calls into Windows (services, Windows Installer, Restart Manager, the shell's links). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tinapayan.Shared.Setup.Tests" />
+  </ItemGroup>
+</Project>

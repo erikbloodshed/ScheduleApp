@@ -1,0 +1,67 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* A screen's Save, which Ctrl+S presses while it's on show (app.js's registerSaveKey): the key runs what a click would,
+   so where there's no Save, as on an order that can't be changed, it does nothing. Its tooltip says the key. *@
+<CommandButton Command="Command" Icon="AppIcon.Save" Label="@Label" Primary="Primary" Flat="Flat" Tooltip="@TooltipWithKey" CssClass="@Css" />
+
+@code {
+    // What the page finds this button by, among those on show.
+    private readonly string _key = $"save-key-{Guid.NewGuid():N}";
+    private DotNetObjectReference<SaveButton>? _self;
+    private IJSObjectReference? _registration;
+    private bool _disposed;
+
+    [Parameter, EditorRequired] public ScreenCommand Command { get; set; } = null!;
+
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>What Save does, where its name doesn't say it all. With neither, it's an icon named Save.</summary>
+    [Parameter] public string? Tooltip { get; set; }
+
+    [Parameter] public bool Primary { get; set; } = true;
+
+    [Parameter] public bool Flat { get; set; }
+
+    /// <summary>What it saves: the key presses a row's or a card's only with the cursor in that row or card.</summary>
+    [Parameter] public SaveScope For { get; set; }
+
+    private string Css => For switch
+    {
+        SaveScope.Row => $"save-key saves-row {_key}",
+        SaveScope.Card => $"save-key saves-card {_key}",
+        _ => $"save-key {_key}",
+    };
+
+    private string TooltipWithKey => (Tooltip ?? (Label is null ? "Save" : null)) is { } text ? $"{text} (Ctrl+S)" : "Ctrl+S";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+
+            // The key is the document's: a screen left before it was registered stops it at once.
+            _registration = await JS.InvokeAsync<IJSObjectReference>("tinapayan.registerSaveKey", _self, _key).KeepUnlessGoneAsync(() => _disposed);
+        }
+    }
+
+    /// <summary>Ctrl+S, once the field with the cursor has been left. The page puts the cursor back when this is done.</summary>
+    [JSInvokable]
+    public async Task SaveFromKeyAsync()
+    {
+        await Commands.Run(Command);
+        StateHasChanged();
+
+        // Behind the redraw the save asked for, by queuing as it does (RedrawGate): a field takes no new text once it has the
+        // cursor again, and a table's rows drawn afresh after it would lose it.
+        await InvokeAsync(async () => await Task.Yield());
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await _registration.StopAsync();
+        _self?.Dispose();
+    }
+}

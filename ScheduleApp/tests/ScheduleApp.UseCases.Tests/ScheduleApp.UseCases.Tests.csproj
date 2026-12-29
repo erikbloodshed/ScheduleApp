@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The use cases (docs/adr/0010), over the real repositories, on the project's own database, as a test user. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ScheduleApp.UseCases\ScheduleApp.UseCases.csproj" />
+    <ProjectReference Include="..\ScheduleApp.Tests.Common\ScheduleApp.Tests.Common.csproj" />
+  </ItemGroup>
+</Project>

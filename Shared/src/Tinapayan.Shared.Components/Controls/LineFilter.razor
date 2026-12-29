@@ -1,0 +1,139 @@
+@using System.Globalization
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* A column's filter: the list its heading's funnel opens (LineGrid), a search over the column's values, each with a tick.
+   A tick shows in the table at once; with none ticked every line shows (LineView.FilterBy), which All says and goes back
+   to. While something's searched, All found adds that to what shows, and Enter shows only that and closes the list. Either
+   goes by the text (ColumnFilter), which the list opens with again. The list is a popover of the browser's own, drawn while
+   it's open: over the page, under the funnel (base.css), and closed by Escape or a click elsewhere. The page opens it and
+   says when it has closed (app.js's showFilter). Marked open-list, it's moved through on Down and Up (app.js), and the Vim
+   keys' Esc, Ctrl+J and Ctrl+K go to it as to a picker's list. *@
+<div @ref="_list" id="@ID" popover="auto" class="line-filter open-list" role="dialog" aria-label="@($"Filter {Title}")">
+    <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+        <TextField Value="@_search" ValueChanged="Find" Placeholder="Search" OnEnter="ShowFoundAsync" />
+    </CascadingValue>
+    <div class="line-filter-values">
+        @if (IsSearching && _found.Count == 0)
+        {
+            <p class="line-filter-note">No matches</p>
+        }
+        else
+        {
+            @* All stays ticked while it's every line that shows. *@
+            <LineTick Label="@(IsSearching ? "All found" : "All")" IsTicked="IsAllTicked" StaysTicked="IsAllTicked && !IsSearching" Toggled="TickAllAsync" />
+            @foreach (var value in _found.Take(Drawn))
+            {
+                <LineTick @key="value" Label="@ColumnFilter.LabelOf(value)" IsTicked="Filter.Shows(value)" Toggled="() => TickAsync(value)" />
+            }
+            @if (_found.Count > Drawn)
+            {
+                <p class="line-filter-note">@((_found.Count - Drawn).ToString("N0", CultureInfo.CurrentCulture)) more</p>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    // A column can have thousands of values (a report's order numbers): the first ones are drawn, and the search finds the rest.
+    private const int Drawn = 500;
+
+    private ElementReference _list;
+    private Closing? _closing;
+    private DotNetObjectReference<Closing>? _closingReference;
+
+    /// <summary>The list as the page shows it (app.js's showFilter), let go with it.</summary>
+    private IJSObjectReference? _shown;
+    private bool _disposed;
+
+    private string _search = "";
+    private IReadOnlyList<string> _found = [];
+
+    /// <summary>The list's id, by which its funnel is known as what opened it (popovertarget).</summary>
+    [Parameter, EditorRequired] public string ID { get; set; } = null!;
+
+    /// <summary>The column's heading.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = null!;
+
+    /// <summary>The column's values as the list opens, in the column's order; "" for an empty one.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Values { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ColumnFilter Filter { get; set; } = null!;
+
+    [Parameter] public EventCallback<ColumnFilter> FilterChanged { get; set; }
+
+    /// <summary>The list has closed: whoever drew it takes it away.</summary>
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private string Text => _search.Trim();
+
+    private bool IsSearching => Text.Length > 0;
+
+    private bool IsAllTicked => IsSearching ? _found.All(Filter.Shows) : !Filter.LeavesLinesOut;
+
+    // The text the lines are filtered by, when it's that alone: the list opens with it in its search, to be seen and changed there.
+    private string FilteredBy => Filter is { Texts: [var text], Ticked.Count: 0 } ? text : "";
+
+    protected override void OnInitialized() => Find(FilteredBy);
+
+    private void Find(string search)
+    {
+        _search = search;
+        _found = IsSearching ? [.. Values.Where(value => ColumnFilter.IsFoundBy(Text, value))] : Values;
+    }
+
+    private Task TickAsync(string value) => FilterChanged.InvokeAsync(Filter.Shows(value) ? Filter.Without([value]) : Filter.With(value));
+
+    private Task TickAllAsync() => FilterChanged.InvokeAsync(
+        !IsSearching ? ColumnFilter.None
+        : IsAllTicked ? Filter.WithoutText(Text, _found)
+        : Filter.WithText(Text));
+
+    private async Task ShowFoundAsync()
+    {
+        if (IsSearching && _found.Count == 0)
+        {
+            return;
+        }
+
+        // As it opened, it only closes: what's found shows already, but for the ticks taken off.
+        if (Text != FilteredBy)
+        {
+            await FilterChanged.InvokeAsync(IsSearching ? ColumnFilter.None.WithText(Text) : ColumnFilter.None);
+        }
+
+        if (_shown is not null)
+        {
+            await _shown.InvokeVoidAsync("close");
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _closing = new Closing(() => InvokeAsync(Closed.InvokeAsync));
+            _closingReference = DotNetObjectReference.Create(_closing);
+            _shown = await JS.InvokeAsync<IJSObjectReference>("tinapayan.showFilter", _list, _closingReference).KeepUnlessGoneAsync(() => _disposed);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await _shown.StopAsync();
+        _closing?.LetGo();
+        _closingReference?.Dispose();
+    }
+
+    /// <summary>What the page calls as the list closes: a go-between that lets go of the list as it goes, as LineGrid's Drops does.</summary>
+    public sealed class Closing(Func<Task> closed)
+    {
+        private Func<Task>? _closed = closed;
+
+        [JSInvokable]
+        public Task Closed() => _closed?.Invoke() ?? Task.CompletedTask;
+
+        internal void LetGo() => _closed = null;
+    }
+}

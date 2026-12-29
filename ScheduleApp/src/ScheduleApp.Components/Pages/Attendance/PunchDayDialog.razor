@@ -1,0 +1,150 @@
+@using System.Globalization
+@inherits ScreenBase<PunchDayState>
+
+@* One employee's punches of a day, over whichever screen asked for them. A flexible day's are in pairs, a clock-in and its
+   clock-out to a row: dragged to where they belong, or picked with a click and put with another, and what the day comes to
+   follows at once. Any other day's are only listed, as its schedule says which of them count. *@
+<SfDialog Visible="State!.Day is not null" IsModal="true" Width="640px" ShowCloseIcon="true" CloseOnEscape="true" CssClass="punch-dialog">
+    <DialogEvents OnOpen="() => _held = null" OnClose="CloseAsync" />
+    <DialogTemplates>
+        <Header>@State!.Title</Header>
+        <Content>
+            @if (State!.Day is { } day)
+            {
+                <Tooltips>
+                    <p class="punch-day-shape"><span class="day-swatch day-@Schedule.ScheduleColour.Of(day.Day.Shape.ScheduleType)">@day.Day.Shape.ScheduleType.ToText()</span> <span>@DayText.DetailsOf(day.Day.Shape)</span>
+                        @if (!State.IsFlexible)
+                        {
+                            <span class="@StatusCss.Of(day.Status)">@day.Status.ToText()</span>
+                        }
+                    </p>
+                    <table class="sheet-table pair-table">
+                        <thead><tr><th></th><th>Clock In</th><th>Clock Out</th></tr></thead>
+                        <tbody>
+                            @for (var i = 0; i < State.Rows.Count; i++)
+                            {
+                                var row = i;
+                                <tr @key="row">
+                                    <td class="caption">@(row + 1)</td>
+                                    @Cell(row, PairingRole.In)
+                                    @Cell(row, PairingRole.Out)
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    @if (State.Rows.Count == 0)
+                    {
+                        <p class="caption">No punches near this day.</p>
+                    }
+                    <div class="button-row">
+                        @if (State.MayPair)
+                        {
+                            <CommandButton Command="State.AddRowCommand" Icon="AppIcon.Add" Label="Add Row" Flat="true" />
+                            <CommandButton Command="State.UndoCommand" Icon="AppIcon.Undo" Label="Undo" Flat="true" />
+                            <CommandButton Command="State.ResetCommand" Icon="AppIcon.Reset" Label="Pair by Time" Flat="true" />
+                        }
+                        else if (State.MayEdit)
+                        {
+                            <ActionButton Icon="AppIcon.Add" Label="Add Manual Entry" Flat="true" OnClick="() => State!.AddEntryAsync(0, PairingRole.In)" />
+                        }
+                    </div>
+                    @if (State.Result is { } result)
+                    {
+                        <dl class="facts-row">
+                            <div><dt>Worked</dt><dd>@Hours(result.WorkedHours)</dd></div>
+                            <div><dt>Short</dt><dd>@Hours(result.RemainHours)</dd></div>
+                            <div><dt>Overtime</dt><dd>@Hours(result.OvertimeHours)</dd></div>
+                            <div><dt>Night Diff</dt><dd>@Hours(result.NightDiffHours)</dd></div>
+                            <div><dt>Status</dt><dd class="@StatusCss.Of(result.Status)">@result.Status.ToText()</dd></div>
+                        </dl>
+                    }
+                    <p class="caption">
+                        @((State.MayPair ? "Drag a punch to where it belongs, or click it and then the place. " : null) + "Greyed punches are outside this day's hours and aren't counted.")
+                    </p>
+                </Tooltips>
+            }
+        </Content>
+    </DialogTemplates>
+    <DialogButtons>
+        @if (State!.MayPair)
+        {
+            <DialogButton Content="Save Pairing" IsPrimary="true" Disabled="!State.SaveCommand.CanExecute()" OnClick="() => Commands.Run(State!.SaveCommand)" />
+        }
+        <DialogButton Content="Close" OnClick="CloseAsync" />
+    </DialogButtons>
+</SfDialog>
+
+@code {
+    // The punch being moved: dragged, or clicked and waiting for its place.
+    private PunchKey? _held;
+
+    protected override ScreenCommand? LoadCommand => null;
+
+    private RenderFragment Cell(int row, PairingRole role) => __builder =>
+    {
+        var key = State!.Rows[row][role];
+        <td class="pair-cell @(_held is not null && State.MayPair ? "takes-punch" : null)" @ondragover="Nothing" @ondragover:preventDefault="State.MayPair" @ondrop="() => Put(row, role)" @ondrop:preventDefault="true">
+            @if (key is { } punch && State.PunchOf(punch) is { } log)
+            {
+                <span class="punch-chip @(State.IsOutside(punch) ? "outside" : null) @(State.IsUnpaired(punch) ? "unpaired" : null) @(_held == punch ? "held" : null)">
+                    <button type="button" class="punch-time" draggable="@(State.MayPair ? "true" : "false")" @ondragstart="() => _held = punch" @ondragend="() => _held = null"
+                            @onclick="() => PickOrPut(punch, row, role)" data-title="@TipOf(log)">
+                        @log.Timestamp.ToString(DateOnly.FromDateTime(log.Timestamp) == State.Day!.Day.Date ? "h:mm tt" : "MMM d, h:mm tt", CultureInfo.CurrentCulture)@(log.Source == AttendanceLogSource.Manual ? " *" : null)
+                    </button>
+                    @if (log.Source == AttendanceLogSource.Manual && State.MayEdit)
+                    {
+                        <button type="button" aria-label="Edit" data-title="Edit" @onclick="() => State!.EditEntryAsync(punch)"><Icon Of="AppIcon.Edit" /></button>
+                        <button type="button" aria-label="Delete" data-title="Delete" @onclick="() => State!.DeleteEntryAsync(punch)"><Icon Of="AppIcon.Delete" /></button>
+                    }
+                </span>
+            }
+            else if (State.MayPair)
+            {
+                @if (_held is not null)
+                {
+                    <button type="button" class="punch-place" @onclick="() => Put(row, role)">Put here</button>
+                }
+                else
+                {
+                    <button type="button" class="punch-place" @onclick="() => State!.AddEntryAsync(row, role)"><Icon Of="AppIcon.Add" /> Manual entry</button>
+                }
+            }
+        </td>
+    };
+
+    private static void Nothing()
+    {
+    }
+
+    private void PickOrPut(PunchKey punch, int row, PairingRole role)
+    {
+        if (!State!.MayPair || _held == punch)
+        {
+            _held = null;
+        }
+        else if (_held is null)
+        {
+            _held = punch;
+        }
+        else
+        {
+            Put(row, role);
+        }
+    }
+
+    private void Put(int row, PairingRole role)
+    {
+        if (_held is { } punch && State!.MayPair)
+        {
+            State.Move(punch, row, role);
+        }
+
+        _held = null;
+    }
+
+    private Task CloseAsync() => State!.Day is null ? Task.CompletedTask : Commands.Run(State.CloseCommand);
+
+    private static string Hours(decimal hours) => hours.ToString("0.00", CultureInfo.CurrentCulture);
+
+    private static string? TipOf(AttendanceLog punch) => punch.Source == AttendanceLogSource.Manual ? $"Manual entry by {punch.EnteredBy}: {punch.Reason}" : null;
+}

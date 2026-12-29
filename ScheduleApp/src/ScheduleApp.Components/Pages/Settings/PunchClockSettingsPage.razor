@@ -1,0 +1,30 @@
+@inherits ScreenBase<PunchClockSettingsState>
+@implements IReloadsOnChanges
+@inject CurrentUserState CurrentUser
+
+@* Settings → Punch Clock: the clock the server reads punches from over the shop's network when it's asked to fetch them. *@
+<div class="card-wrap" inert="@(!MayEdit)">
+    <section class="card fixed-card">
+        <p class="caption">Only for Fetch from Clock. A clock that sends its own punches needs none of this.</p>
+        <FormRow Label="IP Address" For="clock-address"><TextField ID="clock-address" Value="@Clock.Address" ValueChanged="v => Clock.Address = v ?? string.Empty" /></FormRow>
+        <FormRow Label="Port" For="clock-port"><NumberField ID="clock-port" TValue="int" Format="0" Min="1" Max="65535" @bind-Value="Clock.Port" CssClass="field-narrow" /></FormRow>
+        <FormRow Label="Comm Key" For="clock-key"><NumberField ID="clock-key" TValue="int" Format="0" Min="0" @bind-Value="Clock.CommKey" CssClass="field-narrow" Tooltip="0 for a clock that has none" /></FormRow>
+        <FormRow Label="Over" For="clock-transport">
+            <PickField ID="clock-transport" TItem="PunchClockTransport" Items="Enum.GetValues<PunchClockTransport>()" TextOf="t => t.ToString().ToUpperInvariant()" Value="Clock.Transport" ValueChanged="t => Clock.Transport = t" />
+        </FormRow>
+    </section>
+</div>
+@if (MayEdit)
+{
+    <SettingsSaveBar Form="State!" />
+}
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Settings];
+
+    private PunchClockSettings Clock => State!.Clock;
+
+    private bool MayEdit => CurrentUser.CanEdit(AccessArea.Settings);
+}

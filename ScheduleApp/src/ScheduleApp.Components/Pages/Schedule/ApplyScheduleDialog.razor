@@ -1,0 +1,137 @@
+@* The form for the days picked: their type, then only what a day of that type has. A blank is the employee's own, or the
+   company's, which each box says. *@
+<SfDialog Visible="true" IsModal="true" Width="560px" ShowCloseIcon="true" CloseOnEscape="true" CssClass="apply-dialog">
+    <DialogEvents OnClose="() => Commands.Run(Cancel)" />
+    <DialogTemplates>
+        <Header>@(State.IsEdit ? "Edit Schedule" : "Set Schedule")</Header>
+        <Content>
+            <Tooltips>
+                <p class="apply-who"><strong>@State.WhoText</strong><br />@State.DaysText</p>
+                @if (State.IsMixed)
+                {
+                    <p class="caption warn-text">These days have different schedules. What you apply takes the place of them all.</p>
+                }
+                <FormRow Label="Type" For="apply-type">
+                    <PickField ID="apply-type" TItem="ScheduleType" Items="Enum.GetValues<ScheduleType>()" TextOf="t => t.ToText()" Value="State.Type" ValueChanged="t => State.Type = t" />
+                </FormRow>
+                @if (State.Type == ScheduleType.Leave)
+                {
+                    <FormRow Label="Pay" For="apply-leave-paid">
+                        <PickField ID="apply-leave-paid" TItem="bool" Items="[true, false]" TextOf="@(paid => paid ? "With pay" : "Without pay")" Value="Day.IsPaidLeave == true"
+                                   ValueChanged="paid => State.Day = Day with { IsPaidLeave = paid }" />
+                    </FormRow>
+                }
+                @if (State.Type == ScheduleType.RestDay)
+                {
+                    <FormRow Label="Worked">
+                        <SfCheckBox @bind-Checked="State.IsWorkedRestDay" Disabled="!State.MayWorkRestDay" Label="@(State.MayWorkRestDay ? "They work this rest day" : "Not paid for rest days")" />
+                    </FormRow>
+                }
+                @if (State.HasTimeIn)
+                {
+                    <FormRow Label="Time In" For="apply-time-in">
+                        <TimeField ID="apply-time-in" Value="Day.TimeIn" ValueChanged="t => State.Day = Day with { TimeIn = t }" />
+                    </FormRow>
+                }
+                @if (State.HasHours)
+                {
+                    <FormRow Label="Work Time" For="apply-work-time">
+                        <NumberField ID="apply-work-time" TValue="decimal?" Min="0" Max="24" Suffix="hours" Value="Day.WorkTimeHours" ValueChanged="v => State.Day = Day with { WorkTimeHours = v }" CssClass="field-narrow" />
+                    </FormRow>
+                }
+                @if (State.HasTimeIn && Day is { TimeIn: { } start, WorkTimeHours: { } hours })
+                {
+                    <FormRow Label="Time Out"><span class="read-only-text">@start.Add(TimeSpan.FromMinutes((double)(hours * 60))).ToString("h:mm tt", System.Globalization.CultureInfo.CurrentCulture)</span></FormRow>
+                }
+                @if (State.Type == ScheduleType.Flexible)
+                {
+                    <FormRow Label="Only Between" For="apply-from">
+                        <span class="field-pair">
+                            <TimeField ID="apply-from" AllowEmpty="true" Placeholder="Any time" Value="Day.RestrictedTimeIn" ValueChanged="t => State.Day = Day with { RestrictedTimeIn = t }" />
+                            <span>and</span>
+                            <TimeField ID="apply-to" AllowEmpty="true" Placeholder="Any time" Value="Day.RestrictedTimeOut" ValueChanged="t => State.Day = Day with { RestrictedTimeOut = t }" />
+                        </span>
+                    </FormRow>
+                }
+                @if (State.Type == ScheduleType.SplitShift)
+                {
+                    <h3 class="form-subheader">Punching Windows</h3>
+                    <table class="sheet-table window-table">
+                        <thead><tr><th>Time In</th><th>Time Out</th><th data-title="Hours about each time a punch counts">In ±</th><th>Out ±</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var window in State.Windows)
+                            {
+                                <tr @key="window">
+                                    <td><TimeField Value="window.TimeIn" ValueChanged="t => window.TimeIn = t" /></td>
+                                    <td><TimeField Value="window.TimeOut" ValueChanged="t => window.TimeOut = t" /></td>
+                                    <td><NumberField TValue="decimal?" Min="0" Max="24" @bind-Value="window.ClockInBufferHours" Placeholder="@State.WindowInDefault" /></td>
+                                    <td><NumberField TValue="decimal?" Min="0" Max="24" @bind-Value="window.ClockOutBufferHours" Placeholder="@State.WindowOutDefault" /></td>
+                                    <td><ActionButton Icon="AppIcon.Remove" Flat="true" Tooltip="Remove" OnClick="() => State.Remove(window)" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <CommandButton Command="State.AddWindowCommand" Icon="AppIcon.Add" Label="Add Window" Flat="true" />
+                }
+                @if (State.HasBuffers || State.HasPay)
+                {
+                    <details class="apply-more" open="@_more" @ontoggle="() => _more = !_more">
+                        <summary>Punch windows and pay for these days alone</summary>
+                        @if (State.HasBuffers)
+                        {
+                            <FormRow Label="Clock-In Window" For="apply-in-before">
+                                <span class="field-pair">
+                                    <NumberField ID="apply-in-before" TValue="decimal?" Min="0" Max="24" Suffix="h before" Placeholder="@State.ClockInBeforeDefault" Value="Day.ClockInBufferBeforeHours" ValueChanged="v => State.Day = Day with { ClockInBufferBeforeHours = v }" />
+                                    <NumberField ID="apply-in-after" TValue="decimal?" Min="0" Max="24" Suffix="h after" Placeholder="@State.ClockInAfterDefault" Value="Day.ClockInBufferAfterHours" ValueChanged="v => State.Day = Day with { ClockInBufferAfterHours = v }" />
+                                </span>
+                            </FormRow>
+                            <FormRow Label="Clock-Out Window" For="apply-out-before">
+                                <span class="field-pair">
+                                    <NumberField ID="apply-out-before" TValue="decimal?" Min="0" Max="24" Suffix="h before" Placeholder="@State.ClockOutBeforeDefault" Value="Day.ClockOutBufferBeforeHours" ValueChanged="v => State.Day = Day with { ClockOutBufferBeforeHours = v }" />
+                                    <NumberField ID="apply-out-after" TValue="decimal?" Min="0" Max="24" Suffix="h after" Placeholder="@State.ClockOutAfterDefault" Value="Day.ClockOutBufferAfterHours" ValueChanged="v => State.Day = Day with { ClockOutBufferAfterHours = v }" />
+                                </span>
+                            </FormRow>
+                        }
+                        @if (State.HasPay)
+                        {
+                            <FormRow Label="Overtime" For="apply-overtime">
+                                <AnswerField ID="apply-overtime" Value="Day.OvertimeEligible" ValueChanged="v => State.Day = Day with { OvertimeEligible = v }"
+                                             TextOf="@(a => State.AnswerText(a, d => d.QualifiesForOvertime, "Paid", "Not paid"))" />
+                            </FormRow>
+                            <FormRow Label="Overtime Premium" For="apply-overtime-premium">
+                                <AnswerField ID="apply-overtime-premium" Value="Day.ApplyOvertimeRatePercentage" ValueChanged="v => State.Day = Day with { ApplyOvertimeRatePercentage = v }"
+                                             TextOf="@(a => State.AnswerText(a, d => d.ApplyOvertimeRatePercentage, "With the premium", "Plain rate"))" />
+                            </FormRow>
+                            <FormRow Label="Overtime Rate" For="apply-overtime-rate">
+                                <PercentField ID="apply-overtime-rate" AllowEmpty="true" Placeholder="@State.OvertimeRateDefault" Value="Day.OvertimeRatePercentage" ValueChanged="v => State.Day = Day with { OvertimeRatePercentage = v }" />
+                            </FormRow>
+                            <FormRow Label="Night Differential" For="apply-night-diff">
+                                <AnswerField ID="apply-night-diff" Value="Day.NightDiffEligible" ValueChanged="v => State.Day = Day with { NightDiffEligible = v }"
+                                             TextOf="@(a => State.AnswerText(a, d => d.QualifiesForNightDiff, "Paid", "Not paid"))" />
+                            </FormRow>
+                            <FormRow Label="Night Diff Rate" For="apply-night-diff-rate">
+                                <PercentField ID="apply-night-diff-rate" AllowEmpty="true" Placeholder="@State.NightDiffRateDefault" Value="Day.NightDiffRatePercentage" ValueChanged="v => State.Day = Day with { NightDiffRatePercentage = v }" />
+                            </FormRow>
+                        }
+                    </details>
+                }
+            </Tooltips>
+        </Content>
+    </DialogTemplates>
+    <DialogButtons>
+        <DialogButton Content="Apply" IsPrimary="true" OnClick="() => Commands.Run(Apply)" />
+        <DialogButton Content="Cancel" OnClick="() => Commands.Run(Cancel)" />
+    </DialogButtons>
+</SfDialog>
+
+@code {
+    private bool _more;
+
+    [Parameter, EditorRequired] public ApplyScheduleState State { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ScreenCommand Apply { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ScreenCommand Cancel { get; set; } = null!;
+
+    private DayShape Day => State.Day;
+}

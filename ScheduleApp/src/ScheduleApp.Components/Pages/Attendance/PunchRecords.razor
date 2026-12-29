@@ -1,0 +1,66 @@
+@page "/attendance/punches"
+@inherits ScreenBase<PunchesState>
+@implements IReloadsOnChanges
+@inject IFileDialogs Dialogs
+
+<PageTitle>Punch Records · ScheduleApp</PageTitle>
+
+@* Every punch of the period, from the clocks and by hand. *@
+<div class="card-wrap">
+    <StaffList ID="punches-staff" Staff="State!.Staff" MayPickNone="true" />
+    <section class="card table-screen">
+        <div class="report-heading">
+            <h2 class="section-header">Punch Records</h2>
+            <PeriodPicker ID="punches" Period="State!.Period" />
+            <div class="button-row">
+                @if (State.MayImport)
+                {
+                    <CommandButton Command="State.ImportCommand" Icon="AppIcon.Upload" Label="Import File" Tooltip="The file a clock wrote to a USB stick" />
+                }
+                @if (State.MayFetch)
+                {
+                    <CommandButton Command="State.FetchCommand" Icon="AppIcon.Sync" Label="Fetch from Clock" />
+                }
+                <CommandButton Command="State.ExportCommand" Icon="AppIcon.ExportToExcel" Label="Excel" />
+            </div>
+        </div>
+        <ReportTable @ref="_table" TRow="PunchRow" Rows="State.Rows" Columns="Columns" RowHeight="SheetRow.Height" Key="Attendance.Punches.1" CssClass="punch-table" />
+    </section>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<LineColumn<PunchRow>> Columns =
+    [
+        new("ID", p => p.Punch.EmployeeId) { CssClass = "col-id", IsNumber = true },
+        new("Name", p => p.Employee),
+        new("Department", p => p.Department) { Filters = true },
+        new("Date", p => DateOnly.FromDateTime(p.Punch.Timestamp)) { CssClass = "col-date", Format = "ddd, MMM d", ExcelFormat = "m/dd/yy ddd" },
+        new("Time", p => TimeOnly.FromDateTime(p.Punch.Timestamp)) { CssClass = "col-time", Format = "h:mm:ss tt", Excel = p => p.Punch.Timestamp, ExcelFormat = "h:mm:ss AM/PM" },
+        new("Type", p => p.TypeText) { CssClass = "col-type", Filters = true },
+        new("Source", p => p.SourceText) { CssClass = "col-type", Filters = true },
+        new("Clock", p => p.Punch.DeviceSerialNumber) { CssClass = "col-clock", Filters = true },
+        new("Added", p => p.Punch.ImportedAt) { CssClass = "col-when", Format = "MMM d, yyyy h:mm tt", ExcelFormat = "mmm d, yyyy h:mm AM/PM" },
+    ];
+
+    private IReportTable? _table;
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Punches, ChangeArea.Employees];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        State!.IsOnShow = true;
+        AddSubscription(State.ExportToExcel.RegisterHandler(async i =>
+            i.SetOutput(await Dialogs.SaveAsync($"Punch_Records_{State.Period.From:MMddyy}.xlsx", ExcelWorkbook.Kind, _table!.Workbook(i.Input)))));
+        AddSubscription(State.ChooseFile.RegisterHandler(async i =>
+            i.SetOutput(await Dialogs.ChooseFileToOpenAsync([".dat", ".txt"], i.Input) is { } path ? await File.ReadAllTextAsync(path) : null)));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        State!.IsOnShow = false;
+        base.Dispose(disposing);
+    }
+}

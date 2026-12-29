@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ScheduleApp Server in memory (Microsoft.AspNetCore.TestHost) on its own database, every use case called through
+       ScheduleApp.Client as the app calls it (docs/adr/0014-testing.md, the wire's level). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ScheduleApp.Server\ScheduleApp.Server.csproj" />
+    <ProjectReference Include="..\..\src\ScheduleApp.Client\ScheduleApp.Client.csproj" />
+    <ProjectReference Include="..\ScheduleApp.Tests.Common\ScheduleApp.Tests.Common.csproj" />
+    <!-- What setup reads of the server's log (Starting/DatabaseBeforeServingTests). -->
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Setup\Tinapayan.Shared.Setup.csproj" />
+  </ItemGroup>
+</Project>

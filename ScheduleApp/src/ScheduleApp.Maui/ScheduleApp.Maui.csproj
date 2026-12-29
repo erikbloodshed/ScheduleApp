@@ -1,0 +1,76 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The app: a .NET MAUI Blazor Hybrid window that draws the screens (ScheduleApp.Components) in its WebView2. Its
+       wwwroot is the host page alone, which links the screens' styles and scripts from their library. Windows only. -->
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <!-- The web view's stylesheets are Blazor's, not MAUI's. -->
+    <EnableDefaultCssItems>false</EnableDefaultCssItems>
+
+    <ApplicationTitle>ScheduleApp</ApplicationTitle>
+    <ApplicationId>com.tinapayanfestivalbakeshoppe.scheduleapp</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <!-- The app's icon, for the .exe, the taskbar and Alt+Tab: the window takes it from the .exe. -->
+    <ApplicationIcon>Resources\AppIcon\scheduleapp-icon.ico</ApplicationIcon>
+
+    <!-- Unpackaged, as an .exe in a folder, with the Windows App SDK in that folder too, so the PC needs nothing installed
+         for it. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The server to connect to in development, built into the app (MauiProgram reads it); an install's installation.ini wins. -->
+    <EmbeddedResource Include="appsettings.json" LogicalName="appsettings.json" />
+    <None Remove="appsettings.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Ini" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Syncfusion.Licensing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Windows\Tinapayan.Shared.Windows.csproj" />
+    <ProjectReference Include="..\ScheduleApp.Components\ScheduleApp.Components.csproj" />
+  </ItemGroup>
+
+  <!-- The Syncfusion licence key, taken from the SYNCFUSION_LICENSE_KEY environment variable when the app is built, so
+       the installed app doesn't need the variable. MauiProgram reads it back by its key. -->
+  <ItemGroup Condition="'$(SYNCFUSION_LICENSE_KEY)' != ''">
+    <AssemblyMetadata Include="SyncfusionLicenseKey" Value="$(SYNCFUSION_LICENSE_KEY)" />
+  </ItemGroup>
+
+  <!-- A publish without the key would make an app that shows Syncfusion's licence notice. -->
+  <Target Name="RequireSyncfusionLicenseKey" BeforeTargets="PrepareForPublish" Condition="'$(SYNCFUSION_LICENSE_KEY)' == ''">
+    <Error Text="Set the SYNCFUSION_LICENSE_KEY environment variable before publishing. The key is compiled into the app." />
+  </Target>
+
+  <!-- Syncfusion's static files the app doesn't use are left out, so they're neither copied beside the app nor read by
+       Windows' resource indexer (MakePri):
+       - every stylesheet: the themes package has each theme Syncfusion makes, some 240 MB, whose names
+         (bootstrap5.3-dark.css) MakePri takes for resource qualifiers and warns about, and the others their components'
+         own in nine of them, 29 MB. The page links the one theme made of them, ScheduleApp.Components' syncfusion.css;
+       - the all-components script, syncfusion-blazor.min.js (7 MB): the page loads only its components' scripts
+         (ScheduleApp.Components' syncfusion.js). -->
+  <Target Name="LeaveOutUnusedSyncfusionFiles" AfterTargets="UpdateExistingPackageStaticWebAssets">
+    <ItemGroup>
+      <_UnusedSyncfusionFile Include="@(StaticWebAsset)" Condition="$([System.String]::Copy('%(SourceId)').StartsWith('Syncfusion.')) and '%(Extension)' == '.css'" />
+      <_UnusedSyncfusionFile Include="@(StaticWebAsset)" Condition="'%(SourceId)' == 'Syncfusion.Blazor.Core' and '%(RelativePath)' == 'scripts/syncfusion-blazor.min.js'" />
+      <StaticWebAsset Remove="@(_UnusedSyncfusionFile)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

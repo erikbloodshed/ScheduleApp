@@ -1,0 +1,202 @@
+@page "/schedule"
+@using System.Globalization
+@inherits ScreenBase<ScheduleState>
+@implements IReloadsOnChanges
+@inject Prompts Prompts
+@inject WorkbookDialogs Workbooks
+
+<PageTitle>Schedule · ScheduleApp</PageTitle>
+
+@* The Schedule screen: the staff down the left, and the month of the one picked. A click picks a day, a drag or Shift a run
+   of them, Ctrl one more; the buttons over the month, or a right-click, give the days a schedule. *@
+<div class="card-wrap">
+    <StaffList ID="schedule-staff" Staff="State!.Staff" />
+
+    <section class="card schedule-card">
+        <div class="schedule-heading">
+            <div class="button-row">
+                <CommandButton Command="State!.PreviousMonthCommand" Icon="AppIcon.Back" Tooltip="Previous month" />
+                <h2 class="section-header schedule-month">@State!.Month.ToString("MMMM yyyy", CultureInfo.CurrentCulture)</h2>
+                <CommandButton Command="State.NextMonthCommand" Icon="AppIcon.Forward" Tooltip="Next month" />
+                <CommandButton Command="State.TodayCommand" Label="Today" />
+            </div>
+            <span class="schedule-who">@State.Heading</span>
+            <div class="button-row">
+                @if (State.MayEdit)
+                {
+                    <ActionButton Icon="AppIcon.Edit" Label="@(State.SelectionHasSchedule ? "Edit Schedule" : "Set Schedule")" Primary="true"
+                                  Disabled="!State.SetCommand.CanExecute(null)" OnClick="() => Commands.Run(State.SetCommand, null)" />
+                    <CommandButton Command="State.LeaveCommand" Label="Paid Leave" />
+                    <CommandButton Command="State.ClearCommand" Icon="AppIcon.Remove" Label="Remove" />
+                    <CommandButton Command="State.ImportCommand" Icon="AppIcon.Upload" Tooltip="Import from Excel" />
+                }
+                <CommandButton Command="State.ExportCommand" Icon="AppIcon.ExportToExcel" Tooltip="Export the month to Excel" />
+            </div>
+        </div>
+
+        <div class="month" role="grid" aria-label="@State.Month.ToString("MMMM yyyy", CultureInfo.CurrentCulture)" aria-multiselectable="true" @onpointerup="() => _dragFrom = null">
+            @foreach (var name in DayNames)
+            {
+                <span class="month-day-name" role="columnheader">@name</span>
+            }
+            @foreach (var day in State.Days)
+            {
+                <button @key="day.Date" type="button" role="gridcell" class="@CssOf(day)" aria-selected="@(State.IsSelected(day.Date) ? "true" : "false")" aria-label="@LabelOf(day)"
+                        @onpointerdown="e => OnDown(e, day.Date)" @onpointerenter="e => OnOver(e, day.Date)" @onkeydown="e => OnKey(e, day.Date)"
+                        @ondblclick="() => Commands.Run(State.SetCommand, null)" @oncontextmenu="e => OpenMenuAsync(e, day.Date)" @oncontextmenu:preventDefault="true">
+                    <span class="month-date" data-title="@day.Holiday">@day.Date.Day</span>
+                    @if (day.Holiday is { } holiday)
+                    {
+                        <span class="month-holiday">@holiday</span>
+                    }
+                    @if (day.Shape is { } shape)
+                    {
+                        <span class="month-type">@shape.ScheduleType.ToText()</span>
+                        <span class="month-text" data-title="@DayText.Of(shape)">@DayText.DetailsOf(shape)</span>
+                    }
+                    @if (day.Mark is { } mark && MarkClass(mark) is { } css)
+                    {
+                        <span class="month-mark @css" data-title="@(mark.ToText() + (day.HasManualPunch ? ", with a manual entry" : null))"></span>
+                    }
+                </button>
+            }
+        </div>
+
+        <p class="caption schedule-hint">
+            @(State.SelectedDates.Count == 0
+                ? "Click a day, Shift+click or drag for a range, or Ctrl+click to pick several days."
+                : State.SelectedDates.Count == 1 ? "1 day picked. Right-click it for more." : $"{State.SelectedDates.Count} days picked. Right-click them for more.")
+        </p>
+    </section>
+</div>
+
+<TreeMenu @ref="_menu" />
+@if (State!.Applying is { } applying)
+{
+    <ApplyScheduleDialog @key="applying" State="applying" Apply="State!.ApplyCommand" Cancel="State!.CancelApplyCommand" />
+}
+
+@code {
+    private static readonly string[] DayNames = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
+
+    private TreeMenu? _menu;
+    private DateOnly? _dragFrom;
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+        [ChangeArea.Schedule, ChangeArea.Holidays, ChangeArea.Employees, ChangeArea.Punches, ChangeArea.Settings];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskName.RegisterHandler(async i => i.SetOutput(await Prompts.AskAsync(i.Input))));
+        AddSubscription(State.ChooseWorkbook.RegisterHandler(async i => i.SetOutput(await Workbooks.ReadAsync(ScheduleWorkbook.Read))));
+        AddSubscription(State.SaveWorkbook.RegisterHandler(async i =>
+            i.SetOutput(await Workbooks.SaveAsync($"Schedule_{i.Input.From:yyyy-MM-dd}_to_{i.Input.To:yyyy-MM-dd}", () => ScheduleWorkbook.Build(i.Input)))));
+    }
+
+    private void OnDown(PointerEventArgs e, DateOnly date)
+    {
+        if (e.Button == 0)
+        {
+            State!.Select(date, e.CtrlKey, e.ShiftKey);
+            _dragFrom = e.CtrlKey || e.ShiftKey ? null : date;
+        }
+    }
+
+    // The button may have been let go outside the month, which says nothing here: the pointer coming back without it does.
+    private void OnOver(PointerEventArgs e, DateOnly date)
+    {
+        if ((e.Buttons & 1) == 0)
+        {
+            _dragFrom = null;
+        }
+        else if (_dragFrom is { } from)
+        {
+            State!.SelectRange(from, date);
+        }
+    }
+
+    private void OnKey(KeyboardEventArgs e, DateOnly date)
+    {
+        if (e.Key is "Enter" or " ")
+        {
+            State!.Select(date, e.CtrlKey, e.ShiftKey);
+        }
+    }
+
+    private async Task OpenMenuAsync(MouseEventArgs e, DateOnly date)
+    {
+        State!.SelectForMenu(date);
+        List<TreeMenuItem> items = [];
+        if (State.MayEdit)
+        {
+            items.Add(new(State.SelectionHasSchedule ? "Edit Schedule…" : "Set Schedule…", State.SetCommand) { Icon = AppIcon.Edit });
+            items.Add(new("Set Schedule As")
+            {
+                Items =
+                [
+                    .. Enum.GetValues<ScheduleType>().Select(type => type == ScheduleType.Leave
+                        ? new TreeMenuItem("Paid Leave", State.LeaveCommand)
+                        : new TreeMenuItem($"{type.ToText()}…", State.SetCommand, type)),
+                ],
+            });
+            items.Add(new("Remove Schedule", State.ClearCommand) { Icon = AppIcon.Remove });
+            items.Add(TreeMenuItem.Separator);
+            items.Add(new("Mark as Holiday…", State.MarkHolidayCommand));
+            items.Add(new("Remove Holiday", State.RemoveHolidayCommand));
+            items.Add(TreeMenuItem.Separator);
+        }
+
+        items.Add(new("Add Manual Entry…", State.AddEntryCommand) { Icon = AppIcon.Add });
+        items.Add(new("Punches…", State.PunchesCommand) { Icon = AppIcon.BatchSheets });
+        await _menu!.OpenAsync(items, e.ClientX, e.ClientY);
+    }
+
+    private string CssOf(CalendarDay day)
+    {
+        List<string> css = ["month-cell"];
+        if (day.Shape is { } shape)
+        {
+            css.Add($"day-{ScheduleColour.Of(shape.ScheduleType)}");
+        }
+
+        if (!day.IsInMonth)
+        {
+            css.Add("other-month");
+        }
+
+        if (day.Holiday is not null || day.Date.DayOfWeek == DayOfWeek.Sunday)
+        {
+            css.Add("red-day");
+        }
+
+        if (day.Date == State!.Today)
+        {
+            css.Add("today");
+        }
+
+        if (State.IsSelected(day.Date))
+        {
+            css.Add("picked");
+        }
+
+        return string.Join(' ', css);
+    }
+
+    private static string LabelOf(CalendarDay day) => string.Join(", ", new[]
+    {
+        day.Date.ToString("MMMM d", CultureInfo.CurrentCulture), day.Holiday, day.Shape?.ScheduleType.ToText(), day.Shape is { } shape ? DayText.Of(shape) : null, day.Mark?.ToText(),
+    }.Where(text => !string.IsNullOrEmpty(text)));
+
+    // Leave and a rest day off are plain from their colour.
+    private static string? MarkClass(PunchStatus mark) => mark switch
+    {
+        PunchStatus.Complete => "mark-complete",
+        PunchStatus.Partial => "mark-partial",
+        PunchStatus.Absent => "mark-absent",
+        PunchStatus.OfficialBusiness => "mark-business",
+        _ => null,
+    };
+}

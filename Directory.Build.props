@@ -1,26 +1,46 @@
+<!-- What every project of the shop's four apps and of Shared/ is built with (docs/adr/0001-shared-core.md): each finds this
+     file above its own folder. -->
 <Project>
 
   <PropertyGroup>
-    <!-- For ScheduleApp.Desktop. ReactiveUI.WPF needs Windows SDK 10.0.19041 or later,
-         and the bare net10.0-windows moniker resolves to windows7.0. -->
-    <WindowsTargetFramework>net10.0-windows10.0.19041.0</WindowsTargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- For each app's window (its Maui project), whose Windows target needs Windows SDK 10.0.19041 or later;
+         the bare net11.0-windows moniker resolves to windows7.0. -->
+    <WindowsTargetFramework>net11.0-windows10.0.19041.0</WindowsTargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <!-- The SDK's built-in .NET analyzers at their Recommended rule set, tracking the SDK's latest
+         rules. Per-folder exceptions live in .editorconfig. -->
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- A using nothing needs (IDE0005, a warning in .editorconfig) is reported by every build, so a build with -warnaserror (the check before a push), which takes any
+         warning as an error, refuses it. The build runs the code-style rules for it, and the compiler reads the doc
+         comments, without which it can't tell whether a using is there for one (a <see cref>): a doc comment it can't
+         read, or that names what isn't there, is a warning too. No documentation is wanted from it, so a public member
+         without a comment isn't one, and no XML file is published. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <!-- .NET 11's runtime async: async methods compile to the runtime's own support for them rather
+         than to state machines. Still an opt-in compiler feature in the 11.0.100 release. -->
+    <Features>$(Features);runtime-async=on</Features>
+  </PropertyGroup>
 
-    <!-- The tree builds warning-free (Debug and Release), so warnings are errors: the
-         alternative is a warning count that creeps back up until nobody reads it. Rules
-         that are wrong for this codebase are turned off explicitly in .editorconfig, with
-         a note on each, rather than left to accumulate as noise. If a new warning is
-         genuinely not worth fixing, silence it there (or with a justified
-         [SuppressMessage]) instead of relaxing this. -->
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  <!-- APIs the codebase's rules forbid, listed in BannedSymbols.txt, are refused by the build (RS0030) rather than left
+       to review (RMS's ADRs 0004 and 0010, MMS's 0013). -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
 
-    <!-- ...except NuGet audit advisories. Those fire on a newly published CVE against a
-         package with no change on our side, and a build that breaks overnight on nobody's
-         commit teaches people to disable the whole setting. They still show as warnings. -->
-    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  <!-- Everyday builds leave the commit out. The SDK otherwise puts the commit's hash into each
+       assembly's version and its Source Link file, so the first build after any commit would recompile
+       every project, even after a commit that changed only docs, and RMS's MCP server, which builds as it
+       starts, would miss Claude Code's wait at every session start. A dotnet publish keeps both, so an
+       installed copy still says which commit it was built from. -->
+  <PropertyGroup Condition="'$(_IsPublishing)' != 'true'">
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
   </PropertyGroup>
 
 </Project>

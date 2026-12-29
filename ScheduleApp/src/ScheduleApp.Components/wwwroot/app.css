@@ -1,0 +1,745 @@
+/* ScheduleApp's own over the look the shop's apps share (Tinapayan.Shared.Components' base.css, linked before this): its accent,
+   Catppuccin Latte's Mauve, and the styles of its own screens. The theme writes most of its colours out rather than deriving
+   them from --color-sf-primary, so each is set here. */
+
+/* The screens' font, Inter (fonts/, its licence OFL.txt beside it), the one Syncfusion's Tailwind theme is drawn for. It ships
+   with the app, since Windows hasn't it: a variable font with every weight from 100 to 900, and its optical sizes, which the
+   browser picks by the text's size. The printed pages keep Segoe UI (css/print.css). */
+@font-face {
+    font-family: "Inter";
+    src: url("fonts/Inter.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+}
+
+html, body {
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+/* The screens' text in 13px, where base.css has 14px: the page's (body's, not html's, so a size in rem stays as it was), which
+   the forms' labels and the app's own text take, and that of the Syncfusion components the screens use, which the theme
+   writes out at 14px each: buttons, boxes and pickers with what they hint, their drop-down lists, check boxes, menus, the date
+   picker's calendar, tables, tabs, a dialog's content and toasts. Headings, a dialog's title and the icons keep their sizes. */
+body {
+    font-size: 13px;
+}
+
+.e-btn,
+.e-css.e-btn,
+input.e-input,
+textarea.e-input,
+input.e-input::placeholder,
+textarea.e-input::placeholder,
+.e-input-group,
+.e-input-group.e-control-wrapper,
+.e-input-group.e-disabled,
+.e-input-group.e-control-wrapper.e-disabled,
+.e-ddl.e-input-group .e-input-value,
+.e-dropdownbase .e-list-item,
+.e-popup.e-ddl .e-dropdownbase.e-nodata,
+.e-checkbox-wrapper .e-label,
+.e-css.e-checkbox-wrapper .e-label,
+.e-radio + label .e-label,
+.e-dropdown-popup ul,
+.e-contextmenu-wrapper ul,
+.e-contextmenu-container ul,
+.e-calendar th,
+.e-calendar .e-content span.e-day,
+.e-tab .e-tab-header .e-toolbar-item .e-tab-text,
+.e-tab .e-content .e-item,
+.e-dialog .e-dlg-content,
+.e-toast-container .e-toast {
+    font-size: 13px;
+}
+
+/* Every list card (Employees, the staff beside a screen, Settings → Users) in one size, 13px: its rows,
+   their captions and codes, the search box and what it hints, a row named in place. The
+   theme sizes its boxes and labels itself, and a button doesn't take its parent's font, so each is told. The card's
+   heading, its buttons and its icons keep their own. */
+.list-card {
+    font-size: 13px;
+}
+
+.list-card .list-pick {
+    font: inherit;
+}
+
+.list-card .caption,
+.list-card .tree-code,
+.list-card .tree-note,
+.list-card .e-input-group,
+.list-card input.e-input,
+.list-card input.e-input::placeholder,
+.list-card .e-checkbox-wrapper .e-label {
+    font-size: inherit;
+}
+
+/* ---- The line grids' rows (LineGrid), heading and lines alike: 22px, where base.css has the controls' 24px (--control-height), which a
+   button and a box keep. A box, a picker or a date in a cell fills the row inside its line, its input and its buttons with it. ---- */
+:root {
+    --line-row: 22px;
+}
+
+.line-grid tr {
+    height: var(--line-row);
+}
+
+/* As specific as base.css's own (.line-grid .cell-field.e-input-group), which comes before. */
+.line-grid td .cell-field.e-input-group,
+.line-grid td .cell-field.e-control-wrapper,
+.line-grid td .date-field .e-input-group,
+.line-grid td .date-field .e-input-group.e-control-wrapper {
+    height: calc(var(--line-row) - 1px);
+    min-height: 0;
+    border: none !important;
+    border-radius: 0;
+    background: transparent;
+}
+
+.line-grid td .e-input-group input.e-input,
+.line-grid td .e-input-group .e-input-group-icon {
+    height: 100%;
+    min-height: 0;
+}
+
+/* A date in a cell is a block: inline, the line it sat on made the row taller than the box. */
+.line-grid td .date-field {
+    display: block;
+}
+
+/* ---- The list cards as sheets: a row a line, ruled to the card's foot. ----
+   The rows (FolderTree's, or a plain list's buttons) are a line high each, a line under each; the list's own background is
+   ruled the same, so the lines go on past the last row down the card, to its edges, and scroll with the rows (local); its
+   white is drawn with the box (scroll), so a scroll bar's room is white too. A list in columns
+   has a heading row over it and a line between its columns, which the background draws on down the empty rows too: from the
+   list's right edge, at the last column's width (--sheet-v1) and the last two's (--sheet-v2), so its columns other than the
+   first are of a fixed width. Its heading is in the same scrolling box as its rows (sheet-scroll), kept at the top
+   (sticky), so a scroll bar narrows both alike and the columns meet; a row scrolled to stops below it (scroll-padding). A card on a screen of cards (Employees, Settings → Users) stretches to the page's foot, the form beside it not. A
+   row and the heading are the line grid's height (--line-row, above), the heading in
+   its colours and a cell padded as its headings are. */
+:root {
+    --sheet-row: var(--line-row);
+    --sheet-line: var(--card-border);
+}
+
+.list-card .folder-tree,
+.list-card .sheet-scroll {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--sheet-line);
+    border-radius: 0;
+    background-color: var(--list-background);
+    background-image:
+        linear-gradient(to bottom, transparent calc(var(--sheet-row) - 1px), var(--sheet-line) 0),
+        linear-gradient(var(--sheet-line), var(--sheet-line)),
+        linear-gradient(var(--sheet-line), var(--sheet-line)),
+        linear-gradient(var(--list-background), var(--list-background));
+    background-size: 100% var(--sheet-row), 1px 100%, 1px 100%, 100% 100%;
+    background-position: 0 0, right calc(var(--sheet-v1, -10px) - 1px) top, right calc(var(--sheet-v2, -10px) - 1px) top, 0 0;
+    background-repeat: repeat-y, no-repeat, no-repeat, no-repeat;
+    background-attachment: local, local, local, scroll;
+}
+
+.list-card .sheet-scroll {
+    display: flex;
+    flex-direction: column;
+    scroll-padding-top: var(--sheet-row);
+}
+
+/* The rows under the heading fill the rest of the box, so a click below the last one is still the list's. */
+.list-card .sheet-scroll > .folder-tree,
+.list-card .sheet-scroll > .sheet-body {
+    flex: 1 0 auto;
+    overflow: visible;
+    border: none;
+    background: none;
+}
+
+.list-card .sheet-scroll:has(> .folder-tree:focus-visible) {
+    border-color: var(--color-sf-primary);
+}
+
+/* A row named in place keeps inside the row's line, a pixel shorter than the box base.css gives it. */
+.list-card .tree-name-box .e-input-group.tree-name-field {
+    height: calc(var(--sheet-row) - 2px);
+    min-height: calc(var(--sheet-row) - 2px);
+}
+
+.list-card .tree-name-box .e-input-group.tree-name-field input.e-input {
+    height: calc(var(--sheet-row) - 4px);
+    min-height: calc(var(--sheet-row) - 4px);
+}
+
+/* The list that has the keys says so, as base.css's tree does: the sheet's border above would hide it. */
+.list-card .folder-tree:focus-visible {
+    border-color: var(--color-sf-primary);
+}
+
+.list-card .tree-row,
+.list-card .sheet-body > li {
+    height: var(--sheet-row);
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--sheet-line);
+}
+
+.list-card .sheet-head {
+    display: grid;
+    grid-template-columns: var(--sheet-columns);
+    flex: none;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: var(--sheet-row);
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--sheet-line);
+    background: var(--card-background);
+    font-weight: 600;
+    color: var(--heading-foreground);
+}
+
+.list-card .sheet-head > *,
+.list-card .sheet-cell {
+    padding: 0 8px;
+    line-height: calc(var(--sheet-row) - 1px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.list-card .sheet-head > * + *,
+.list-card .sheet-cell + .sheet-cell {
+    border-left: 1px solid var(--sheet-line);
+}
+
+.list-card .sheet-body .list-pick {
+    display: grid;
+    grid-template-columns: var(--sheet-columns);
+    height: 100%;
+    padding: 0;
+    border-radius: 0;
+}
+
+.list-card .sheet-body .inactive-row {
+    color: var(--muted-foreground);
+}
+
+.employee-columns {
+    --sheet-columns: minmax(0, 1fr) 64px 120px;
+    --sheet-v1: 120px;
+    --sheet-v2: 184px;
+}
+
+.payroll-columns {
+    --sheet-columns: minmax(0, 1fr) 110px;
+    --sheet-v1: 110px;
+}
+
+.payroll-columns .sheet-head > :last-child,
+.payroll-columns .sheet-cell.amount {
+    text-align: right;
+}
+
+.user-columns {
+    --sheet-columns: minmax(0, 1fr) 100px 100px;
+    --sheet-v1: 100px;
+    --sheet-v2: 200px;
+}
+
+.users-list:has(.user-columns, .employee-columns) {
+    min-width: 380px;
+    max-width: 440px;
+}
+
+/* On one line (nowrap): cards that wrap are a line each as tall as its content, so the list would grow with its rows and
+   the page scroll, its heading with it, rather than the list within the card. */
+.card-wrap:has(> .list-card) {
+    flex: 1;
+    min-height: 0;
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.card-wrap > .list-card {
+    height: auto;
+}
+
+.card-wrap:has(> .list-card) > .card:not(.list-card) {
+    align-self: flex-start;
+}
+
+/* The employee beside the list (Employees) is the exception: as tall as the list and as wide as what's left, its tabs
+   along its foot, each scrolling within it. */
+.card-wrap:has(> .list-card) > .card.record-form {
+    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.record-form > .details-tabs {
+    flex: 1;
+    min-height: 0;
+}
+
+:root {
+    /* Syncfusion's components take their font from here (base.css sets it to Segoe UI). */
+    --e-font-name: "Inter", "Segoe UI", system-ui, sans-serif;
+
+    /* Latte Mauve, with Latte Crust (#dce0e8, the cards' border) for text on it, as TinapayanSMS's buttons have it: a
+       button in the accent with light text. Its shades are mixed from it: a tint with
+       white (83%, 90%), a deeper one with black (35%, 78%), hover 10% and pressed 20% black. */
+    --color-sf-primary: #8839ef;
+    --color-sf-primary-light: #ebddfc;
+    --color-sf-primary-lighter: #f3ebfd;
+    --color-sf-primary-dark: #58259b;
+    --color-sf-primary-darker: #1e0d35;
+    --color-sf-primary-bg-color: #8839ef;
+    --color-sf-primary-border-color: #8839ef;
+    --color-sf-primary-bg-color-hover: #7a33d7;
+    --color-sf-primary-border-color-hover: #7a33d7;
+    --color-sf-primary-bg-color-pressed: #6d2ebf;
+    --color-sf-primary-border-color-pressed: #6d2ebf;
+    --color-sf-primary-bg-color-focus: #7a33d7;
+    --color-sf-primary-border-color-focus: #7a33d7;
+    --color-sf-primary-bg-color-selected: #6d2ebf;
+
+    /* A quarter of Mauve on white: Tailwind's own disabled shade (indigo-300) looked like a button to press beside the
+       white ones. */
+    --color-sf-primary-bg-color-disabled: #e1cdfb;
+    --color-sf-primary-border-color-disabled: #e1cdfb;
+    --color-sf-primary-outline: #8839ef;
+    --color-sf-wf-primary: #8839ef;
+    --color-sf-wf-primary-background: #ebddfc;
+    --color-sf-chip-primary-bg-color: #f3ebfd;
+    --color-sf-chip-primary-border-color: #ebddfc;
+    --color-sf-chip-primary-text: #58259b;
+    --color-sf-info: #1e66f5;
+    --accent-foreground: #58259b; /* Latte Mauve, deep */
+    --accent-soft: #ebddfc; /* Latte Mauve, tint */
+
+    /* A row picked in a list that has the keys, and a tag: the accent at three tenths and at a quarter, over white. */
+    --accent-row: #dbc4fa;
+    --accent-chip: #e1cdfb;
+}
+
+/* ---- The Vim keys (Settings → Keyboard; wwwroot/vim.js). ---- */
+
+/* The sign-in page's server fingerprint (Layout/SignInScreen, docs/adr/0003): set apart to be read pair by pair against
+   the one Setup-Server.ps1 printed. */
+.sign-in-fingerprint {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px;
+    word-break: break-all;
+    background: #ffffff;
+    border: 1px solid var(--card-border);
+    border-radius: 4px;
+    padding: 8px;
+    margin: 8px 0;
+}
+
+/* Whose window it is, while it's locked: centred, as the label over it is. */
+.sign-in-page .read-only-text {
+    text-align: center;
+}
+
+/* A list of records to pick from, one button a row (Settings → Users). */
+.plain-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.list-pick {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    border: none;
+    background: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--heading-foreground);
+}
+
+.list-pick:hover {
+    background: var(--card-border);
+}
+
+.list-pick.active {
+    background: var(--accent-soft);
+    color: var(--accent-foreground);
+}
+
+/* Settings' tables that need more than a form's width. */
+.sessions-card,
+.backups-card {
+    width: 760px;
+    max-width: 100%;
+}
+
+/* A settings page's table: lines between its rows, its headings over what they head. */
+.settings-dialog .sheet-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.settings-dialog .sheet-table thead th {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--color-sf-border);
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.settings-dialog .sheet-table tbody td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.settings-dialog .sheet-table td.number,
+.settings-dialog .sheet-table th.number {
+    text-align: right;
+}
+
+.settings-dialog .sheet-table .caption {
+    margin: 0;
+}
+
+.settings-dialog .data-table td {
+    border-bottom: none;
+}
+
+.settings-dialog .list-pick {
+    font: inherit;
+}
+
+.users-list {
+    min-width: 260px;
+    max-width: 320px;
+}
+
+.settings-dialog .rights-table td:not(:first-child),
+.settings-dialog .rights-table th:not(:first-child) {
+    text-align: center;
+    width: 72px;
+}
+
+.form-subheader {
+    margin: 16px 0 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+/* What needs a second look. Catppuccin Latte's Peach. */
+.warn-text {
+    color: #fe640b;
+}
+
+/* A date in a form's header, wide enough for "Dec 31, 2026" and the calendar's button. */
+.header-fields > .date-field {
+    flex: 0 0 150px;
+}
+
+.date-field {
+    display: inline-block;
+}
+
+/* ---- Home (Pages/Home.razor): a row of shortcuts, then its tables side by side, each scrolling across where it's narrow. */
+.home {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 12px;
+}
+
+.home-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+}
+
+.home-shortcut {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 84px;
+    padding: 8px;
+    border: none;
+    border-radius: 6px;
+    background: var(--menu-tint);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.home-shortcut .glyph {
+    font-size: 22px;
+}
+
+.home-shortcut:hover {
+    filter: brightness(0.97);
+}
+
+.home-shortcut:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+.home-tables {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    gap: 12px;
+}
+
+.home-tables > .card {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.home-tables .table-card-lines {
+    margin-top: 8px;
+    margin-bottom: 0;
+}
+
+.home-tables .line-grid {
+    min-width: 440px;
+}
+
+/* ---- The Menu (Layout/MainMenu.razor): a panel under the row's button, over the screen, always the same
+   size: the modules down its left, the entries of the one showing on the right. Each module has its colour (AppMenu's tint-…),
+   which it and its entries share, so the two read as one shape. ---- */
+.tint-general { --menu-tint: var(--tile-yellow); }
+.tint-schedule { --menu-tint: var(--tile-sky); }
+.tint-employees { --menu-tint: var(--tile-rosewater); }
+.tint-attendance { --menu-tint: var(--tile-mauve); }
+.tint-payroll { --menu-tint: var(--tile-green, #d9f0d3); }
+.tint-settings { --menu-tint: var(--card-border); }
+
+/* The row over the screen (Layout/WorkspaceBar.razor): the Menu's button, Back and Forward, then the window's tabs, which look as a
+   record view's strip does (base.css), but each in a shade of its own with a gap beside it, and as wide as its name. More than
+   fit scroll, by the two buttons after them or the wheel (workspace-tabs.js): a scroll bar would make the row taller. */
+.workspace-bar {
+    display: flex;
+    flex: none;
+    background: var(--card-border);
+}
+
+.workspace-tabs {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+
+.workspace-tabs-view {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    /* The row's own padding, so the first tab scrolled to is at the row's start, and the last at its end. */
+    scroll-padding: 0 4px;
+}
+
+.workspace-tabs .record-tabs {
+    gap: 4px;
+    width: max-content;
+    min-height: 32px;
+    box-sizing: border-box;
+    border-radius: 0;
+    overflow: visible;
+}
+
+.workspace-tabs .record-tab {
+    max-width: none;
+}
+
+.workspace-tabs .record-tab:not(.active, :hover) {
+    background: color-mix(in srgb, var(--card-background) 45%, var(--card-border));
+}
+
+.workspace-tabs .record-tab-link .glyph {
+    flex: none;
+    margin-right: 6px;
+    font-size: 13px;
+}
+
+/* From seven tabs on they're drawn closer, so more of them show at once: a name has the room its hidden ✕ had, and the ✕ comes over
+   the name's end under the pointer. */
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab {
+    position: relative;
+    font-size: 13px;
+}
+
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab-link {
+    padding-right: 2px;
+    padding-left: 6px;
+}
+
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab-link .glyph:first-child {
+    margin-right: 4px;
+}
+
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab:not(.active, .dirty) .record-tab-close {
+    position: absolute;
+    right: 0;
+    background: var(--card-background);
+    opacity: 1;
+}
+
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab:not(.active, .dirty) .record-tab-close:hover {
+    background: color-mix(in srgb, rgb(76, 79, 105) 14%, var(--card-background));
+}
+
+.workspace-tabs .record-tab-link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+}
+
+/* The only tab has no ✕ after its name. */
+.workspace-tabs .record-tab-link:last-child {
+    padding-right: 12px;
+}
+
+/* After the tabs, while there are more than fit, then the +, all as high as the row. */
+.workspace-tabs-scroll:not([hidden]) {
+    display: flex;
+    flex: none;
+}
+
+.workspace-tabs .titlebar-button {
+    height: auto;
+}
+
+.workspace-tabs-scroll .titlebar-button {
+    width: 28px;
+}
+
+/* A press on the one greyed out goes to the box they're in, so the cursor stays in its field (workspace-tabs.js): on a disabled
+   button it would take the cursor away, with nothing in the page told of it. */
+.workspace-tabs-scroll .titlebar-button:disabled {
+    pointer-events: none;
+}
+
+/* What's behind takes the click that closes the Menu (main-menu.js), and nothing else does. */
+.main-menu-behind {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+}
+
+.main-menu {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 21;
+    display: flex;
+    box-sizing: border-box;
+    width: 440px;
+    height: min(440px, 100%);
+    padding: 10px;
+    border: 1px solid var(--color-sf-border-dark);
+    border-top: none;
+    background: var(--list-background);
+    box-shadow: 0 6px 18px rgba(76, 79, 105, 0.25);
+    outline: none;
+    user-select: none;
+}
+
+.main-menu-modules {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: 170px;
+}
+
+.main-menu-module,
+.main-menu-entry {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    border: none;
+    background: none;
+    color: var(--heading-foreground);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.main-menu-module {
+    flex: 1;
+    gap: 12px;
+    padding: 0 14px;
+    border-radius: 6px 0 0 6px;
+    font-size: 16px;
+}
+
+.main-menu-module .glyph {
+    font-size: 20px;
+}
+
+.main-menu-module.active,
+.main-menu-entries {
+    background: var(--menu-tint);
+}
+
+.main-menu-entries {
+    flex: 1;
+    min-width: 0;
+    padding: 8px;
+    border-radius: 0 6px 6px 0;
+    overflow: auto;
+}
+
+.main-menu-group + .main-menu-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 2px solid var(--list-background);
+}
+
+.main-menu-entry {
+    gap: 12px;
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.main-menu-entry .glyph {
+    font-size: 16px;
+}
+
+.main-menu-entry:hover,
+.main-menu-entry:focus-visible {
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.main-menu-entry[aria-current] {
+    font-weight: 600;
+}
+
+.main-menu-module:focus-visible,
+.main-menu-entry:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+/* The button's tooltip, up since the pointer came to it, would lie over the Menu it opened; nothing in the Menu has one. */
+body:has(.main-menu) .e-tooltip-wrap.app-tooltip {
+    display: none;
+}

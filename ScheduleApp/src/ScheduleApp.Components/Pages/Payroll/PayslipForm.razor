@@ -1,0 +1,89 @@
+@using System.Globalization
+
+@* The payslip of one employee: what's worked out, to read, and the other lines, typed and saved as each is left. *@
+<section class="card payslip-form">
+    <div class="header-title-row">
+        <h2 class="section-header">@Result.EmployeeName <span class="caption">ID @Result.EmployeeId</span></h2>
+        <div class="button-row">
+            <CommandButton Command="State.PrintCommand" Icon="AppIcon.Print" Label="Print" />
+            @if (State.MayEdit)
+            {
+                <ActionButton Icon="AppIcon.Remove" Label="Take Out" OnClick="() => State.RemoveAsync(Result)" />
+            }
+        </div>
+    </div>
+    @if (Result.UnscheduledDayCount > 0)
+    {
+        <p class="warn-text"><Icon Of="AppIcon.Warning" /> @(Result.UnscheduledDayCount == 1 ? "1 day" : $"{Result.UnscheduledDayCount} days") of the period without a schedule. Schedule every day, rest days too, or the pay may be off.</p>
+    }
+    <div class="payslip-columns">
+        <div>
+            <h3 class="form-subheader">Gross Pay</h3>
+            @foreach (var line in Result.ComputedGrossPay)
+            {
+                <div @key="line.Label" class="pay-line"><span>@line.Label</span><span class="amount">@Amount(line.Amount)</span></div>
+            }
+            @foreach (var group in Result.GrossPayAdjustmentGroups)
+            {
+                <PayrollLines @key="group.Type" State="State" Group="group" />
+            }
+            <div class="pay-line pay-subtotal"><span>Total</span><span class="amount">@Amount(Result.TotalGrossPay)</span></div>
+        </div>
+        <div>
+            <h3 class="form-subheader">Deductions</h3>
+            @foreach (var line in Result.ComputedDeductions)
+            {
+                <div @key="line.Label" class="pay-line">
+                    <span>@line.Label
+                        @if (line.SupportsWaiver && State.MayEdit)
+                        {
+                            <button type="button" class="link-button" @onclick="() => State.SetUndertimeLeftOutAsync(!line.Waived)">@(line.Waived ? "Deduct it" : "Leave out")</button>
+                        }
+                    </span>
+                    <span class="amount @(line.Waived ? "waived" : null)">@Amount(line.Amount)</span>
+                </div>
+            }
+            @foreach (var group in Result.DeductionAdjustmentGroups)
+            {
+                <PayrollLines @key="group.Type" State="State" Group="group" />
+            }
+            <div class="pay-line pay-subtotal"><span>Total</span><span class="amount">@Amount(Result.TotalDeductions)</span></div>
+        </div>
+    </div>
+    <div class="pay-line net-pay"><span>Net Pay</span><strong class="amount @(Result.NetPay < 0 ? "below-zero" : null)">@Amount(Result.NetPay)</strong></div>
+
+    <h3 class="form-subheader">Days <span class="caption">@Result.WorkDays worked · @Result.OvertimeHours.ToString("0.00", CultureInfo.CurrentCulture) h overtime · @Result.NightDiffHours.ToString("0.00", CultureInfo.CurrentCulture) h night</span></h3>
+    <div class="payslip-days">
+        <table class="sheet-table page-table">
+            <thead><tr><th>Date</th><th>Type</th><th>Clock In</th><th>Clock Out</th><th class="number">Worked</th><th class="number">Short</th><th class="number">Overtime</th><th class="number">Night</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var day in Slip.Days)
+                {
+                    <tr>
+                        <td>@day.ShiftDate.ToString("ddd, MMM d", CultureInfo.CurrentCulture)</td>
+                        <td>@day.ScheduleType.ToText()</td>
+                        <td>@day.ClockIn?.ToString("h:mm tt", CultureInfo.CurrentCulture)</td>
+                        <td>@day.ClockOut?.ToString("h:mm tt", CultureInfo.CurrentCulture)</td>
+                        <td class="number">@Hours(day.WorkedHours)</td>
+                        <td class="number">@Hours(day.RemainHours)</td>
+                        <td class="number">@Hours(day.OvertimeHours)</td>
+                        <td class="number">@Hours(day.NightDiffHours)</td>
+                        <td class="@StatusCss.Of(day.Status)">@day.Status.ToText()</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PayrollState State { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Payslip Slip { get; set; } = null!;
+
+    private PayrollResult Result => Slip.Result;
+
+    private static string Amount(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+
+    private static string Hours(decimal hours) => hours == 0 ? "—" : hours.ToString("0.00", CultureInfo.CurrentCulture);
+}

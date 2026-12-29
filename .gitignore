@@ -1,126 +1,44 @@
-## Build results
-[Bb]in/
-[Oo]bj/
-[Dd]ebug/
-[Dd]ebugPublic/
-[Rr]elease/
-[Rr]eleases/
-x64/
-x86/
-[Ww][Ii][Nn]32/
-[Aa][Rr][Mm]/
-[Aa][Rr][Mm]64/
-build/
-bld/
-[Ll]og/
-[Ll]ogs/
+# Build results
+bin/
+obj/
 
-## Visual Studio / Rider / VS Code
+# Visual Studio / Rider / VS Code
 .vs/
 .vscode/
 .idea/
 *.user
 *.suo
-*.userosscache
-*.sln.docstates
-*.userprefs
-*.rsuser
 
-## Publish output
-[Pp]ublish/
-*.[Pp]ublish.xml
-*.azurePubxml
-PublishScripts/
-# Publish profiles are shared build config, so they stay tracked.
-# The .user variant holds per-developer values (and sometimes credentials).
-*.pubxml.user
-
-## NuGet
-*.nupkg
-*.snupkg
-**/[Pp]ackages/*
-!**/[Pp]ackages/build/
-project.lock.json
-project.fragment.lock.json
-artifacts/
-
-## Test results / coverage
-[Tt]est[Rr]esult*/
-[Bb]uild[Ll]og.*
-*.trx
-*.coverage
-*.coveragexml
-coverage*.json
-coverage*.xml
-coverage*.info
+# Test results
 TestResults/
-BenchmarkDotNet.Artifacts/
+*.trx
 
-## Files built by Visual Studio
-*_i.c
-*_p.c
-*_h.h
-*.ilk
-*.meta
-*.obj
-*.iobj
-*.pch
-*.pdb
-*.ipdb
-*.pgc
-*.pgd
-*.rsp
-*.sbr
-*.tlb
-*.tli
-*.tlh
-*.tmp
-*.tmp_proj
-*_wpftmp.csproj
-*.vspscc
-*.vssscc
-.builds
-*.pidb
-*.svclog
-*.scc
+# NuGet
+*.nupkg
+.nuget/
 
-## ReSharper / JetBrains
+# Rider/ReSharper caches
 _ReSharper*/
-*.[Rr]e[Ss]harper
 *.DotSettings.user
 
-## Local databases and data files
-*.mdf
-*.ldf
-*.ndf
-*.db
-*.db-shm
-*.db-wal
-*.sqlite
-*.sqlite3
+# C# Dev Kit language-server caches
+*.lscache
 
-## Local secrets / settings
-appsettings.*.local.json
-secrets.json
-*.local.env
-.env
-.env.local
+# Python bytecode — the ui-ux-pro-max skill's search script regenerates this on every run
+__pycache__/
+*.pyc
 
-## OS files
-[Tt]humbs.db
-Thumbs.db:encryptable
-ehthumbs.db
-Desktop.ini
-$RECYCLE.BIN/
-.DS_Store
+# Local copy of a Theme Studio export, from when RMS's theme was a trimmed in-repo
+# project. Superseded by the official theme package and safe to delete.
+ThemeStudioReference/
 
-## Misc
-*.bak
-*.cache
-*.log
-*.dbmdl
-*.dbproj.schemaview
-*.jfm
-ClientBin/
-~$*
-*~
+# APM dependencies, and Syncfusion's Blazor skills, which `apm install` puts in .claude/skills from an app's apm.yml:
+# installed per PC, not committed.
+apm_modules/
+**/.claude/skills/syncfusion-blazor-*/
+
+# Claude Code's settings of one PC
+.claude/settings.local.json
+
+# Each app's installer and the publishes it is built from (its scripts/Build-Installer.ps1)
+artifacts/

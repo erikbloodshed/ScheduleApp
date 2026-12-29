@@ -1,0 +1,45 @@
+@using Tinapayan.Shared.Presentation.App
+@inherits ScreenBase<AboutState>
+@inject IJSRuntime Browser
+
+@* Settings' About (docs/adr/0011-about.md): a card for each part the app registers, and Copy for all of them as text. A long
+   value (a folder) wraps, so all of it can be read. *@
+<div class="button-row about-actions">
+    <ActionButton Label="Copy" Icon="AppIcon.Copy" OnClick="CopyAsync" />
+</div>
+<div class="card-wrap">
+    @foreach (var card in State!.Cards)
+    {
+        <section class="card fixed-card about-card" @key="card.Title">
+            <h2 class="section-header">@card.Title</h2>
+            <dl class="about-facts">
+                @foreach (var fact in card.Facts)
+                {
+                    <dt>@fact.Label</dt>
+                    <dd>@fact.Value</dd>
+                }
+            </dl>
+            @if (card.Problem is { } problem)
+            {
+                <p class="warning-text">@problem</p>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await Browser.InvokeVoidAsync("navigator.clipboard.writeText", State!.Text);
+            State.SayCopied(true);
+        }
+        catch (JSException)
+        {
+            State!.SayCopied(false);
+        }
+    }
+}

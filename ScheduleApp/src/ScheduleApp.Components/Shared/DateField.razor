@@ -1,0 +1,52 @@
+@using Syncfusion.Blazor.Calendars
+
+@* A day typed or picked (SfDatePicker), as the shared fields are bound: to a DateOnly, a change one undo step of the form
+   it's in (IUndoRecorder), read-only by its parameter. Typed as "Dec 9, 2026", 12/9/2026 or 2026-12-09. *@
+<span class="tip-host date-field @CssClass" data-title="@Tooltip">
+    <SfDatePicker TValue="DateTime?" ID="@ID" Value="@(Value?.ToDateTime(TimeOnly.MinValue))" ValueChanged="OnChangedAsync" Format="@Format" InputFormats="InputFormats"
+                  Enabled="!ReadOnly" ShowClearButton="AllowEmpty" Placeholder="@Placeholder" />
+</span>
+
+@code {
+    public const string Format = "MMM d, yyyy";
+
+    private static readonly string[] InputFormats = [Format, "MMM d yyyy", "M/d/yyyy", "yyyy-MM-dd", "M/d/yy"];
+
+    [CascadingParameter] public IUndoRecorder? Undo { get; set; }
+
+    [Parameter] public string? ID { get; set; }
+
+    [Parameter] public DateOnly? Value { get; set; }
+
+    [Parameter] public EventCallback<DateOnly?> ValueChanged { get; set; }
+
+    /// <summary>Whether the day can be rubbed out; without it, an emptied box keeps the day it had.</summary>
+    [Parameter] public bool AllowEmpty { get; set; }
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public string? Tooltip { get; set; }
+
+    [Parameter] public string? CssClass { get; set; }
+
+    private async Task OnChangedAsync(DateTime? picked)
+    {
+        DateOnly? day = picked is { } at ? DateOnly.FromDateTime(at) : null;
+        if (day == Value || (day is null && !AllowEmpty))
+        {
+            return;
+        }
+
+        Undo?.BeginUndoStep();
+        try
+        {
+            await ValueChanged.InvokeAsync(day);
+        }
+        finally
+        {
+            Undo?.EndUndoStep();
+        }
+    }
+}

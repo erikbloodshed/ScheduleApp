@@ -1,0 +1,104 @@
+@page "/attendance/summary"
+@using System.Globalization
+@inherits ScreenBase<AttendanceState>
+@implements IReloadsOnChanges
+@inject WorkbookDialogs Workbooks
+
+<PageTitle>Attendance Summary · ScheduleApp</PageTitle>
+
+@* A row for each scheduled day of the period, or each window of a split shift. The counts over the table are of days, and one
+   clicked shows its days alone. *@
+<div class="card-wrap">
+    <StaffList ID="attendance-staff" Staff="State!.Staff" MayPickNone="true" />
+    <section class="card table-screen">
+        <div class="report-heading">
+            <h2 class="section-header">Attendance Summary</h2>
+            <PeriodPicker ID="attendance" Period="State!.Period" />
+            <CommandButton Command="State.ExportCommand" Icon="AppIcon.ExportToExcel" Label="Excel" />
+        </div>
+        <div class="status-chips" role="group" aria-label="Show only">
+            @foreach (var status in Enum.GetValues<PunchStatus>().Where(s => State.Counts.GetValueOrDefault(s) > 0 || State.Status == s))
+            {
+                <button @key="status" type="button" class="status-chip @(State.Status == status ? "picked" : null)" aria-pressed="@(State.Status == status ? "true" : "false")"
+                        @onclick="() => State!.Status = State.Status == status ? null : status">
+                    <strong>@State.Counts.GetValueOrDefault(status).ToString("N0", CultureInfo.CurrentCulture)</strong> @status.ToText()
+                </button>
+            }
+            @if (State.Unmatched.Count > 0)
+            {
+                <a class="status-chip" href="attendance/unmatched"><strong>@State.Unmatched.Count.ToString("N0", CultureInfo.CurrentCulture)</strong> Unmatched punches</a>
+            }
+        </div>
+        <ReportTable TRow="AttendanceSummary" Rows="State.Rows" Columns="_columns" RowHeight="SheetRow.Height" Key="Attendance.Summary.1" CssClass="attendance-summary" ColumnsList="attendance-columns"
+                     Open="day => State!.Punches.OpenAsync(day.EmployeeId, day.ShiftDate)" />
+    </section>
+</div>
+
+@code {
+    private IReadOnlyList<LineColumn<AttendanceSummary>> _columns = [];
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Punches, ChangeArea.Schedule, ChangeArea.Employees, ChangeArea.Settings];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        State!.IsOnShow = true;
+        AddSubscription(State.SaveWorkbook.RegisterHandler(async i =>
+            i.SetOutput(await Workbooks.SaveAsync($"Attendance_Summary_{i.Input.From:MMddyy}", () => AttendanceWorkbook.Build(i.Input)))));
+        _columns =
+        [
+            new("ID", s => s.EmployeeId) { CssClass = "col-id", IsNumber = true, AlwaysShows = true },
+            new("Name", s => s.EmployeeName) { CssClass = "col-name", AlwaysShows = true },
+            new("Department", s => s.Department) { CssClass = "col-department", Filters = true },
+            new("Type", s => s.ScheduleType.ToText()) { CssClass = "col-type", Filters = true },
+            new("Date", s => s.ShiftDate) { CssClass = "col-date", Format = "ddd, MMM d", AlwaysShows = true },
+            new("Check In", s => CheckInOf(s)) { CssClass = "col-time", Format = "h:mm tt" },
+            new("Check Out", s => s.HasScheduledWindow && s.Status != PunchStatus.Leave ? s.CheckOut : null) { CssClass = "col-time", Format = "h:mm tt" },
+            Punch("Clock In", s => s.ClockIn, s => s.ClockInIsManual),
+            Punch("Clock Out", s => s.ClockOut, s => s.ClockOutIsManual),
+            new("Work Day", s => s.WorkDay is > 0 ? s.WorkDay : null) { CssClass = "col-hours", IsNumber = true, Format = "0.00" },
+            Length("Late In", s => s.LateInDuration),
+            Length("Early Out", s => s.EarlyOutDuration),
+            Length("Remain", s => s.RemainDuration),
+            Length("Overtime", s => s.OvertimeDuration),
+            Length("Night Diff", s => s.NightDiffDuration),
+            new("Status", s => s.Status.ToText()) { CssClass = "col-status", Filters = true, Show = s => @<span class="@StatusCss.Of(s.Status)">@s.Status.ToText()</span> },
+            new(" ", _ => null)
+            {
+                Key = "Buttons", CssClass = "col-buttons", AlwaysShows = true,
+                Show = s => @<span class="cell-buttons">
+                                <button type="button" aria-label="Punches" data-title="Punches" @onclick="() => State!.Punches.OpenAsync(s.EmployeeId, s.ShiftDate)"><Icon Of="AppIcon.BatchSheets" /></button>
+                                @if (State!.MayEdit)
+                                {
+                                    <button type="button" aria-label="Add manual entry" data-title="Add manual entry" @onclick="() => State!.AddEntryAsync(s)"><Icon Of="AppIcon.Add" /></button>
+                                }
+                            </span>,
+            },
+        ];
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        State!.IsOnShow = false;
+        base.Dispose(disposing);
+    }
+
+    // A flexible day has a time in only when it's held to some hours.
+    private static TimeOnly? CheckInOf(AttendanceSummary s) =>
+        s.Status != PunchStatus.Leave && (s.HasScheduledWindow || (s.ScheduleType == ScheduleType.Flexible && s.CheckIn != default)) ? s.CheckIn : null;
+
+    private static LineColumn<AttendanceSummary> Punch(string title, Func<AttendanceSummary, TimeOnly?> time, Func<AttendanceSummary, bool> isManual) =>
+        new(title, s => time(s))
+        {
+            CssClass = "col-time", Format = "h:mm tt",
+            Show = s => @<text>@if (time(s) is { } at)
+                               {
+                                   <span class="@(isManual(s) ? "manual-punch" : null)" data-title="@(isManual(s) ? "Manual entry" : null)">@at.ToString("h:mm tt", CultureInfo.CurrentCulture)@(isManual(s) ? " *" : null)</span>
+                               }</text>,
+        };
+
+    private static LineColumn<AttendanceSummary> Length(string title, Func<AttendanceSummary, TimeSpan> length) =>
+        new(title, s => length(s) > TimeSpan.Zero ? length(s) : null) { CssClass = "col-hours", IsNumber = true, Format = @"h\:mm" };
+}

@@ -1,0 +1,23 @@
+@* An employee's name, ID and department. *@
+<div class="employee-tab">
+    <FormRow Label="Employee ID" For="employee-pin">
+        <NumberField ID="employee-pin" TValue="int" Format="0" Min="0" Value="Form.Pin" ValueChanged="v => State.Form = Form with { Pin = v }" ReadOnly="Form.Id != 0" CssClass="field-narrow"
+                     Tooltip="@(Form.Id == 0 ? "The ID they're enrolled under on the punch clock" : "Can't be changed: their schedule, punches and pay are kept by it")" />
+    </FormRow>
+    <FormRow Label="Last Name" For="employee-last-name">
+        <TextField ID="employee-last-name" Value="@Form.LastName" ValueChanged="v => State.Form = Form with { LastName = v ?? string.Empty }" />
+    </FormRow>
+    <FormRow Label="First Name" For="employee-first-name">
+        <TextField ID="employee-first-name" Value="@Form.FirstName" ValueChanged="v => State.Form = Form with { FirstName = v ?? string.Empty }" />
+    </FormRow>
+    <FormRow Label="Department" For="employee-department">
+        <PickField ID="employee-department" TItem="DepartmentDetail" Items="State.Departments" TextOf="d => d.Name" AllowEmpty="true" Placeholder="@StaffPicker.NoDepartment"
+                   Value="State.Departments.FirstOrDefault(d => d.Id == Form.DepartmentId)" ValueChanged="d => State.Form = Form with { DepartmentId = d?.Id }" />
+    </FormRow>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EmployeesState State { get; set; } = null!;
+
+    private EmployeeDetail Form => State.Form;
+}

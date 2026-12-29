@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The tests of the screens' state classes, on plain net11.0 as those are: each test that drives a screen runs on UiThread, a
+       thread that runs one thing at a time, as either app's UI thread does. -->
+
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ScheduleApp.Presentation\ScheduleApp.Presentation.csproj" />
+    <ProjectReference Include="..\ScheduleApp.Tests.Common\ScheduleApp.Tests.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\Shared\testing\Screens\*.cs" LinkBase="Screens" />
+  </ItemGroup>
+
+</Project>

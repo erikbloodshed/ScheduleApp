@@ -1,0 +1,7 @@
+@inject KeyboardState State
+
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <span class="tip-host" data-title="Press ? for the key list"><SfCheckBox Label="Vim keys" @bind-Checked="State.IsVimKeysOn" /></span>
+    </section>
+</div>

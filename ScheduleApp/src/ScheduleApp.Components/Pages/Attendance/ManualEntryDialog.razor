@@ -1,0 +1,48 @@
+@inherits ScreenBase<ManualEntryState>
+
+@* The form for a punch entered by hand, over whichever screen asked for it. *@
+<SfDialog Visible="State!.Draft is not null" IsModal="true" Width="440px" ShowCloseIcon="true" CloseOnEscape="true" ZIndex="2000">
+    <DialogEvents OnClose="() => Commands.Run(State!.CloseCommand)" />
+    <DialogTemplates>
+        <Header>@(State!.Draft is { Id: not 0 } ? "Edit Manual Entry" : "Add Manual Entry")</Header>
+        <Content>
+            @if (State!.Draft is { } draft)
+            {
+                <Tooltips>
+                    <div @key="draft">
+                        @if (draft.Name is { } name)
+                        {
+                            <FormRow Label="Employee"><span class="read-only-text">@name</span></FormRow>
+                        }
+                        else
+                        {
+                            <FormRow Label="Employee" For="manual-employee">
+                                <PickField ID="manual-employee" TItem="EmployeeListItem" Items="State.Employees" TextOf="@(e => $"{e.DisplayName} ({e.Pin})")" Value="State.Employee" ValueChanged="e => State!.Employee = e" />
+                            </FormRow>
+                        }
+                        <FormRow Label="Date" For="manual-date">
+                            <DateField ID="manual-date" Value="State.Date" ValueChanged="d => State!.Date = d" ReadOnly="draft.IsDayFixed" />
+                        </FormRow>
+                        <FormRow Label="Time" For="manual-time">
+                            <TimeField ID="manual-time" Value="State.Time" ValueChanged="t => State!.Time = t" />
+                        </FormRow>
+                        <FormRow Label="Type" For="manual-type">
+                            <PickField ID="manual-type" TItem="int" Items="[PunchTypeLabel.ClockIn, PunchTypeLabel.ClockOut]" TextOf="PunchTypeLabel.ToText" Value="State.PunchType" ValueChanged="t => State!.PunchType = t" />
+                        </FormRow>
+                        <FormRow Label="Reason" For="manual-reason">
+                            <TextField ID="manual-reason" Rows="2" Value="@State.Reason" ValueChanged="v => State!.Reason = v ?? string.Empty" />
+                        </FormRow>
+                    </div>
+                </Tooltips>
+            }
+        </Content>
+    </DialogTemplates>
+    <DialogButtons>
+        <DialogButton Content="Save" IsPrimary="true" OnClick="() => Commands.Run(State!.SaveCommand)" />
+        <DialogButton Content="Cancel" OnClick="() => Commands.Run(State!.CloseCommand)" />
+    </DialogButtons>
+</SfDialog>
+
+@code {
+    protected override ScreenCommand? LoadCommand => null;
+}

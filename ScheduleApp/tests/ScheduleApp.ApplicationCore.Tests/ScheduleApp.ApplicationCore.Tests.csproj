@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The rules and validators, with no database (docs/adr/0014-testing.md). -->
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ScheduleApp.ApplicationCore\ScheduleApp.ApplicationCore.csproj" />
+  </ItemGroup>
+</Project>

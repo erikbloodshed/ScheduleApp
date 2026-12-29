@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What the screens' state classes of the shop's apps are built on (docs/adr/0006-shared-screens.md): no UI framework, so
+       they're tested without a window, and nothing of an app's. -->
+
+  <ItemGroup>
+    <PackageReference Include="DynamicData" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="System.Reactive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tinapayan.Shared.Core\Tinapayan.Shared.Core.csproj" />
+  </ItemGroup>
+
+</Project>

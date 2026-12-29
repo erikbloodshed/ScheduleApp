@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- What the screens of the shop's apps are made of (docs/adr/0007-shared-components.md): the fields, tables, trees,
+       dialogs and Vim keys over Tinapayan.Shared.Presentation's states, with Syncfusion's components where one fits, and the
+       page's own scripts (wwwroot), served at _content/Tinapayan.Shared.Components/. Nothing of an app's. -->
+  <PropertyGroup>
+    <!-- BL0016 (ASP.NET Core 11) asks for every JS interop call to be inside a try with a catch. Each call here is to the
+         apps' own script (app.js, vim.js), in the app's own window. The calls that can meet a page that has gone, as a
+         reload takes the last one away (the Dispose methods, ScreenBase's leave warning), catch what they meet. Here
+         rather than in .editorconfig, whose sections can't reach the C# the Razor compiler writes for a component. -->
+    <NoWarn>$(NoWarn);BL0016</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- What the Web SDK imported for every file, which the Razor SDK doesn't. -->
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="Syncfusion.Blazor.Buttons" />
+    <PackageReference Include="Syncfusion.Blazor.DropDowns" />
+    <PackageReference Include="Syncfusion.Blazor.Grid" />
+    <PackageReference Include="Syncfusion.Blazor.Inputs" />
+    <PackageReference Include="Syncfusion.Blazor.Navigations" />
+    <PackageReference Include="Syncfusion.Blazor.Notifications" />
+    <PackageReference Include="Syncfusion.Blazor.Popups" />
+    <PackageReference Include="Syncfusion.Blazor.SplitButtons" />
+    <PackageReference Include="Syncfusion.XlsIO.Net.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tinapayan.Shared.Presentation\Tinapayan.Shared.Presentation.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,21 @@
+@inherits ScreenBase<PayrollNewcomersState>
+
+@* Employees added to the payroll shown: those not in it yet, ticked. *@
+@if (State!.IsOpen)
+{
+    <SfDialog Visible="true" IsModal="true" Width="420px" Height="70vh" ShowCloseIcon="true" CloseOnEscape="true" CssClass="staff-dialog">
+        <DialogEvents OnClose="() => Commands.Run(State!.CloseCommand)" />
+        <DialogTemplates>
+            <Header>@State.Title</Header>
+            <Content><StaffList ID="payroll-newcomers" Staff="State!.Staff" /></Content>
+        </DialogTemplates>
+        <DialogButtons>
+            <DialogButton Content="Add" IsPrimary="true" Disabled="!State.SaveCommand.CanExecute()" OnClick="() => Commands.Run(State!.SaveCommand)" />
+            <DialogButton Content="Cancel" OnClick="() => Commands.Run(State!.CloseCommand)" />
+        </DialogButtons>
+    </SfDialog>
+}
+
+@code {
+    protected override ScreenCommand? LoadCommand => null;
+}

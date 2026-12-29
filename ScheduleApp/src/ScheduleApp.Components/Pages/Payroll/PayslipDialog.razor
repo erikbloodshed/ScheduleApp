@@ -1,0 +1,85 @@
+@using System.Globalization
+@implements IDisposable
+@inject PayslipPreview Preview
+@inject NavigationManager Navigation
+@inject IPagePrinter Printer
+@inject IFileDialogs Dialogs
+@inject IAppWindow Window
+@inject Notices Notices
+@inject Serilog.ILogger Logger
+
+@* The payslips as they print: four to a Letter page, to cut apart, one too long for a quarter having a page of its own.
+   payslips.css prints them alone. *@
+<SfDialog Visible="Preview.Print is not null" IsModal="true" Width="calc(100% - 48px)" Height="calc(100% - 48px)" ShowCloseIcon="true" CloseOnEscape="true" CssClass="print-dialog">
+    <DialogEvents OnClose="Preview.Close" />
+    <DialogTemplates>
+        <Header>Payslips</Header>
+        <Content>
+            @if (Preview.Print is { } print)
+            {
+                <div class="print-pane">
+                    <div class="button-row no-print">
+                        <span class="caption">@(print.Results.Count == 1 ? "1 payslip" : $"{print.Results.Count} payslips"), four to a Letter page</span>
+                        <span class="titlebar-fill"></span>
+                        <ActionButton Icon="AppIcon.ExportToPdf" Label="Export to PDF" Disabled="_exporting" OnClick="() => ExportPdfAsync(print)" />
+                        <ActionButton Icon="AppIcon.Print" Label="Print" Primary="true" OnClick="Printer.PrintAsync" />
+                    </div>
+                    <div class="print-stage">
+                        @foreach (var page in PayslipPages.Of(print.Results))
+                        {
+                            <section class="payslip-page @(page.IsWhole ? "whole" : null)">
+                                @foreach (var slip in page.Slips)
+                                {
+                                    <PrintedPayslip @key="slip.EmployeeId" Result="slip" Company="@print.Company" PrintedAt="print.PrintedAt" />
+                                }
+                            </section>
+                        }
+                    </div>
+                </div>
+            }
+        </Content>
+    </DialogTemplates>
+</SfDialog>
+
+@code {
+    private bool _exporting;
+
+    protected override void OnInitialized()
+    {
+        Preview.Changed += OnChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged).Forget(Logger);
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(Preview.Close).Forget(Logger);
+
+    private async Task ExportPdfAsync(PayslipPrint print)
+    {
+        _exporting = true;
+        try
+        {
+            var name = print.Results is [var only] ? $"Payslip {only.EmployeeName} {print.Title}" : $"Payslips {print.Title}";
+            if (await Dialogs.ChooseSaveFileAsync(WorkbookDialogs.FileNameOf(name, ".pdf"), "PDF document") is { } path)
+            {
+                await Window.SavePageAsPdfAsync(path);
+                Notices.ShowSuccess($"Saved {Path.GetFileName(path)} in {Path.GetDirectoryName(path)}.");
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.Warning(exception, "Exporting the payslips to a PDF failed");
+            Notices.ShowError($"The PDF wasn't saved: {exception.Message}");
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Preview.Changed -= OnChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

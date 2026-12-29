@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The use cases (docs/adr/0010): the interfaces and their records are the wire's contract between the app and ScheduleApp
+       Server (docs/adr/0002), public; their implementations run on the server only, internal, registered by
+       AddScheduleAppUseCases. No reference to Infrastructure: the server's composition root hands it the repositories. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ScheduleApp.ApplicationCore\ScheduleApp.ApplicationCore.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScheduleApp.UseCases.Tests" />
+  </ItemGroup>
+</Project>

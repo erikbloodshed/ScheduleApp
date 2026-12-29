@@ -1,69 +1,52 @@
 root = true
 
+# Every file is written with LF, as Git stores and checks them out (.gitattributes).
 [*]
-charset = utf-8
-end_of_line = crlf
-insert_final_newline = true
-indent_style = space
+end_of_line = lf
 
 [*.cs]
-indent_size = 4
-
-# File-scoped namespaces, not block-scoped - already the convention everywhere in this repo.
-csharp_style_namespace_declarations = file_scoped:suggestion
-
-# Primary constructors for simple field-assignment constructors - already the convention
-# for most services/repositories in this repo (see ScheduleApp.Data/Repositories,
-# ScheduleApp.Desktop/Services).
-csharp_style_prefer_primary_constructors = true:suggestion
-
-# Collection expressions ([]/[a, b]) over new[]/new List<T> { ... } - already the
-# convention in most of this repo.
-csharp_style_prefer_collection_expression = when_types_loosely_match:suggestion
-
-# `using var x = ...;` over `using (var x = ...) { }` where the block runs to the end
-# of its enclosing scope.
-csharp_prefer_simple_using_statement = true:suggestion
-
-# Pattern matching / null-check idioms already used throughout this repo
-# (`is not null`, `is { } x`, property patterns) over old-style `== null`/`as` + check.
-csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
-csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
-csharp_style_prefer_not_pattern = true:suggestion
-
-[*.{xaml,xml,json}]
-indent_size = 2
-
-[*.md]
-trim_trailing_whitespace = false
-
-# ---------------------------------------------------------------------------
-# Analyzer suppressions (EnableNETAnalyzers / AnalysisLevel=latest-recommended,
-# see Directory.Build.props). Everything below is a rule that is wrong for this
-# codebase rather than a warning worth fixing -- see each note.
-# ---------------------------------------------------------------------------
-
-[*.cs]
-# CA1716: "rename parameter 'date'/'end', it conflicts with a reserved language
-# keyword" -- the keyword in question is Visual Basic's. This solution is C#
-# only and ships no public API surface, so the rule protects nobody while
-# `date`/`end` are the clearest names for what those parameters are.
+# CA1716 flags member names that are keywords in other .NET languages, such as `Date` in Visual Basic.
+# The apps are C# only, and entities name dates `Date`.
 dotnet_diagnostic.CA1716.severity = none
-# CA1822 only for non-public members. Every public hit is a method on a
-# DI-registered singleton (DatabaseBackupService, RememberedSignInStore,
-# SharedConfigWriter, ViewStateStore, ...) that happens to hold no state today, or
-# a XAML-bound property (EmployeeNodeViewModel.HasPin). Making those static would
-# be a source-breaking change that dissolves a deliberate injection seam, or break
-# a binding outright. Private/internal helpers have no such excuse, so keep the
-# rule on for them.
-dotnet_code_quality.CA1822.api_surface = private, internal
 
-# Test method names follow the xUnit Method_Scenario_Expectation convention,
-# which CA1707 (no underscores in member names) flags on every single test.
-[ScheduleApp.{Attendance,Payroll,Data,Desktop}.Tests/**.cs]
+# A using nothing needs: every build reports it (Directory.Build.props), and the check before a push fails on it.
+dotnet_diagnostic.IDE0005.severity = warning
+
+# Code metrics (RMS's ADR 0004, MMS's 0013): a method's cyclomatic complexity over 25 (CA1502), and a type coupled to over 95 types
+# or a member to over 40 (CA1506), the analyzers' own thresholds. A place over them carries a
+# SuppressMessage saying why, so the check before a push (warnings as errors) refuses anything new over them.
+dotnet_diagnostic.CA1502.severity = warning
+dotnet_diagnostic.CA1506.severity = warning
+
+# Back at the Recommended level's severity for the files on disk: .globalconfig takes them off for the code Razor
+# generates from a .razor file, which takes its severities from there alone.
+dotnet_diagnostic.CA1000.severity = warning
+dotnet_diagnostic.CA1305.severity = warning
+dotnet_diagnostic.CA1816.severity = warning
+dotnet_diagnostic.CA1822.severity = warning
+dotnet_diagnostic.CA1826.severity = warning
+dotnet_diagnostic.CA1861.severity = warning
+
+# A .razor file's code is the developer's, though the compiler sees it in the files Razor generates from it (the markup in
+# *_razor.g.cs, the @code members in *_razor.decl.g.cs), which analyzers skip as generated. Marked as not, the code
+# metrics see it too, at the severity .globalconfig gives them.
+[**_razor.{g,decl.g}.cs]
+generated_code = false
+
+# Migrations are scaffolded by `dotnet ef migrations add`, and the compiled model by `dotnet ef dbcontext optimize`, never
+# edited by hand, so analyzer warnings in them can't be acted on.
+[**/{Migrations,CompiledModels}/**.cs]
+generated_code = true
+
+# WinUI's XAML compiler writes this file into the app's build, with a Convert.ChangeType BannedSymbols.txt refuses
+# elsewhere: nothing in it can be changed (approved 2026-11-22, RMS's ADR 0010).
+[**/obj/**/XamlTypeInfo.g.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[**/{tests,testing}/**.cs]
+# Test methods are named Method_Scenario_Result.
 dotnet_diagnostic.CA1707.severity = none
 
-# EF Core scaffolds these; they are never hand-edited, so CA1861's advice to
-# hoist constant array arguments into static readonly fields is unactionable.
-[ScheduleApp.Data/Migrations/**.cs]
-dotnet_diagnostic.CA1861.severity = none
+# A test class reaches into whatever its scenarios need: the code metrics are for the app's code.
+dotnet_diagnostic.CA1502.severity = none
+dotnet_diagnostic.CA1506.severity = none

@@ -1,0 +1,51 @@
+@inherits ScreenBase<AttendanceSettingsState>
+@implements IReloadsOnChanges
+@inject CurrentUserState CurrentUser
+
+@* Settings → Attendance: how punches are matched to a schedule and what counts from them, for every employee without their own. *@
+<div class="card-wrap" inert="@(!MayEdit)">
+    <section class="card fixed-card">
+        <h2 class="section-header">Matching Punches</h2>
+        <p class="caption">How far from a shift's times a punch still counts as its own. An employee or a day may have their own.</p>
+        <FormRow Label="Before Time In" For="policy-in-before"><NumberField ID="policy-in-before" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.ClockInBufferBefore" CssClass="field-narrow" /></FormRow>
+        <FormRow Label="After Time In" For="policy-in-after"><NumberField ID="policy-in-after" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.ClockInBufferAfter" CssClass="field-narrow" /></FormRow>
+        <FormRow Label="Before Time Out" For="policy-out-before"><NumberField ID="policy-out-before" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.ClockOutBufferBefore" CssClass="field-narrow" /></FormRow>
+        <FormRow Label="After Time Out" For="policy-out-after"><NumberField ID="policy-out-after" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.ClockOutBufferAfter" CssClass="field-narrow" /></FormRow>
+        <h3 class="form-subheader">Split Shift</h3>
+        <FormRow Label="About a Start" For="policy-window-in"><NumberField ID="policy-window-in" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.FlexibleSegmentClockInBuffer" CssClass="field-narrow" /></FormRow>
+        <FormRow Label="About an End" For="policy-window-out"><NumberField ID="policy-window-out" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.FlexibleSegmentClockOutBuffer" CssClass="field-narrow" /></FormRow>
+        <h3 class="form-subheader">Flexible Shift</h3>
+        <FormRow Label="Shortest Break" For="policy-break"><NumberField ID="policy-break" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.FlexibleMinimumBreakGap" CssClass="field-narrow" Tooltip="A shorter gap is no break" /></FormRow>
+        <FormRow Label="Same Tap Within" For="policy-duplicate"><NumberField ID="policy-duplicate" TValue="decimal" Min="0" Max="60" Suffix="minutes" @bind-Value="Policy.DuplicatePunchMinutes" CssClass="field-narrow" Tooltip="0 = never" /></FormRow>
+        <FormRow Label="Past Midnight" For="policy-overnight"><NumberField ID="policy-overnight" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.FlexibleOvernightMaxHours" CssClass="field-narrow" Tooltip="How long after the last clock-in its clock-out may come; 0 ends every day at midnight" /></FormRow>
+    </section>
+
+    <section class="card fixed-card">
+        <h2 class="section-header">What Counts</h2>
+        <FormRow Label="Late or Early Grace" For="policy-late"><NumberField ID="policy-late" TValue="decimal" Min="0" Max="240" Suffix="minutes" @bind-Value="Policy.LateInEarlyOutGraceMinutes" CssClass="field-narrow" Tooltip="By more, all of it counts" /></FormRow>
+        <FormRow Label="Overtime Grace" For="policy-overtime"><NumberField ID="policy-overtime" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.ClockOutGracePeriod" CssClass="field-narrow" Tooltip="A clock-out this soon after the shift isn't overtime" /></FormRow>
+        <FormRow Label="Night From" For="policy-night-from"><TimeField ID="policy-night-from" Value="Policy.NightDiffStart" ValueChanged="t => Policy.NightDiffStart = t ?? Policy.NightDiffStart" /></FormRow>
+        <FormRow Label="Night To" For="policy-night-to"><TimeField ID="policy-night-to" Value="Policy.NightDiffEnd" ValueChanged="t => Policy.NightDiffEnd = t ?? Policy.NightDiffEnd" /></FormRow>
+        <div class="tick-list">
+            <SfCheckBox @bind-Checked="Policy.CapEarlyClockIn" Label="Time before the scheduled start doesn't count" />
+            <SfCheckBox @bind-Checked="Policy.StrictOvertimeFromShiftEnd" Label="Overtime counts from the shift's end" />
+        </div>
+        <h3 class="form-subheader">Schedule and Excel</h3>
+        <FormRow Label="Default Work Time" For="policy-work-time"><NumberField ID="policy-work-time" TValue="decimal" Min="0" Max="24" Suffix="hours" @bind-Value="Policy.DefaultWorkTimeHours" CssClass="field-narrow" /></FormRow>
+        <div class="tick-list"><SfCheckBox @bind-Checked="Policy.UseExcelFormula" Label="Formulas in the exported summary" /></div>
+    </section>
+</div>
+@if (MayEdit)
+{
+    <SettingsSaveBar Form="State!" />
+}
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Settings];
+
+    private AttendancePolicy Policy => State!.Policy;
+
+    private bool MayEdit => CurrentUser.CanEdit(AccessArea.Settings);
+}

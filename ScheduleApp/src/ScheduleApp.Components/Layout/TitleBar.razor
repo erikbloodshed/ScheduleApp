@@ -1,0 +1,112 @@
+@implements IAsyncDisposable
+@inject IAppWindow Window
+@inject MainWindowState Shell
+@inject AppLock Lock
+@inject IJSRuntime JS
+
+@* The window's title bar, drawn by the page: the window has none of Windows' (IAppWindow). On the left, the heading;
+   on the right, the Vim keys' mode, Find and Lock, then Minimize, Maximize (Restore while maximized) and
+   Close. The rest of the bar is the window's caption, which Windows itself drags, double-clicks and right-clicks
+   (wwwroot/app.js, watchTitleBar). The Menu, Back and Forward are in the row under it (WorkspaceBar).
+   Lock puts the sign-in panel over the window (AppLock); while it's locked the bar keeps only the app's name and the
+   window's own buttons, so the window can still be moved, sized and closed. *@
+@{
+    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    _redraws?.Drawn();
+}
+<header class="app-titlebar" @ref="_bar">
+    <span class="app-heading">@(Locked ? Shell.Title : Shell.Heading)</span>
+
+    <span class="titlebar-fill"></span>
+
+    @if (!Locked)
+    {
+        @RightOfHeading
+    }
+
+    @* The window's own buttons are drawn here, not taken from an icon font: Syncfusion's icons have none for them. *@
+    <div class="caption-buttons">
+        <button type="button" class="titlebar-button caption-button" data-title="Minimize" aria-label="Minimize" @onclick="Window.Minimize">
+            <svg class="caption-glyph" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg>
+        </button>
+        <button type="button" class="titlebar-button caption-button" data-title="@(_maximized ? "Restore Down" : "Maximize")"
+                aria-label="@(_maximized ? "Restore Down" : "Maximize")" @onclick="Window.ToggleMaximize">
+            @if (_maximized)
+            {
+                <svg class="caption-glyph" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 2.5v-2h7v7h-2" /><rect x=".5" y="2.5" width="7" height="7" /></svg>
+            }
+            else
+            {
+                <svg class="caption-glyph" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" /></svg>
+            }
+        </button>
+        <button type="button" class="titlebar-button caption-button caption-close" data-title="Close" aria-label="Close" @onclick="Window.Close">
+            <svg class="caption-glyph" viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5l9 9m0-9l-9 9" /></svg>
+        </button>
+    </div>
+</header>
+
+@code {
+    private ElementReference _bar;
+    private DotNetObjectReference<TitleBar>? _self;
+    private IJSObjectReference? _watch;
+    private bool _disposed;
+    private bool _maximized;
+    private RedrawGate? _redraws;
+
+    /// <summary>Whether the window is locked (AppLock): the bar keeps only the app's name and the window's buttons.</summary>
+    [Parameter] public bool Locked { get; set; }
+
+    // The Vim keys' mode, Find and Lock, which a locked window leaves out: the Vim keys and Find's key go
+    // with their components.
+    private RenderFragment RightOfHeading => __builder =>
+    {
+        <VimKeys />
+        <FindHost />
+        <button type="button" class="titlebar-button titlebar-small-glyph" data-title="Lock"
+                aria-label="Lock" @onclick="Lock.Lock">
+            <Icon Of="AppIcon.Lock" />
+        </button>
+    };
+
+    protected override void OnInitialized()
+    {
+        _maximized = Window.IsMaximized;
+        Window.StateChanged += OnWindowStateChanged;
+        Shell.PropertyChanged += OnShellChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _watch = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchTitleBar", _bar, _self, false).KeepUnlessGoneAsync(() => _disposed);
+        }
+    }
+
+    /// <summary>Where the bar and its buttons are, in device pixels, each time either moves or changes size.</summary>
+    [JSInvokable]
+    public void SetTitleBar(DeviceRect titleBar, DeviceRect[] buttons) => Window.SetTitleBar(titleBar, buttons);
+
+    private void OnWindowStateChanged() => InvokeAsync(() =>
+    {
+        _maximized = Window.IsMaximized;
+        StateHasChanged();
+    });
+
+    // The window's title, which the heading is made from, changes as another screen shows: drawn through the gate, as a
+    // screen state's changes are.
+    private void OnShellChanged(object? sender, PropertyChangedEventArgs e) => Redraws.Request();
+
+    private RedrawGate Redraws => _redraws ??= new RedrawGate(InvokeAsync, StateHasChanged);
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        Window.StateChanged -= OnWindowStateChanged;
+        Shell.PropertyChanged -= OnShellChanged;
+        await _watch.StopAsync();
+        _self?.Dispose();
+    }
+}

@@ -1,0 +1,142 @@
+@page "/employees"
+@page "/employees/{Id:int}"
+@inherits ScreenBase<EmployeesState>
+@implements IReloadsOnChanges
+@inject CurrentUserState CurrentUser
+@inject WorkbookDialogs Workbooks
+
+<PageTitle>Employees · ScheduleApp</PageTitle>
+
+@* The Employees screen: everyone down the left, the one picked in a form beside them. Whoever has left is blacklisted rather
+   than deleted, which keeps their schedule and pay. *@
+<div class="card-wrap">
+    <section class="card list-card users-list">
+        <div class="button-row">
+            <h2 class="section-header">Employees</h2>
+            <span class="titlebar-fill"></span>
+            @if (CanEdit)
+            {
+                <CommandButton Command="State!.ImportCommand" Icon="AppIcon.Upload" Tooltip="Import from Excel" />
+            }
+            <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Tooltip="Export to Excel" />
+            @if (CanEdit)
+            {
+                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Employee" />
+            }
+        </div>
+        <TextField ID="employee-search" Value="@State!.Search" ValueChanged="v => State!.Search = v ?? string.Empty" Placeholder="Search names, IDs or departments" />
+        <SfCheckBox @bind-Checked="State!.ShowLeft" Label="Show blacklisted" />
+        <div class="sheet-scroll employee-columns">
+            <div class="sheet-head"><span>Name</span><span>ID</span><span>Department</span></div>
+            <ul class="plain-list sheet-body">
+                @foreach (var employee in State!.Listed)
+                {
+                    <li @key="employee.Id">
+                        <button type="button" class="list-pick @(State.Form.Id == employee.Id ? "active" : null) @(employee.IsBlacklisted ? "inactive-row" : null)" @onclick="() => State.PickAsync(employee)">
+                            <span class="sheet-cell">@employee.DisplayName@(employee.IsBlacklisted ? " · blacklisted" : null)</span>
+                            <span class="sheet-cell">@employee.Pin</span>
+                            <span class="sheet-cell">@State.DepartmentOf(employee.DepartmentId)</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
+
+    @if (CanEdit)
+    {
+        <section class="card record-form">
+            <div class="header-title-row">
+                <h2 class="section-header">@State!.FormTitle@(State.Form.IsBlacklisted ? " · blacklisted" : null)</h2>
+                <div class="button-row">
+                    <CommandButton Command="State.RevertCommand" Icon="AppIcon.Undo" Tooltip="Discard changes" />
+                    @if (State.Form.Id != 0)
+                    {
+                        <CommandButton Command="State.BlacklistCommand" Icon="@(State.Form.IsBlacklisted ? AppIcon.Reopen : AppIcon.Lock)" Label="@(State.Form.IsBlacklisted ? "Bring Back" : "Blacklist")" />
+                        <CommandButton Command="State.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
+                    }
+                    <SaveButton Command="State.SaveCommand" />
+                </div>
+            </div>
+            <SfTab @bind-SelectedItem="_tab" HeaderPlacement="HeaderPosition.Bottom" LoadOn="ContentLoad.Init" CssClass="details-tabs">
+                <TabItems>
+                    <TabItem>
+                        <ChildContent><TabHeader Text="Information" /></ChildContent>
+                        <ContentTemplate><EmployeeInformation @key="State!.Form.Id" State="State!" /></ContentTemplate>
+                    </TabItem>
+                    <TabItem>
+                        <ChildContent><TabHeader Text="Attendance" /></ChildContent>
+                        <ContentTemplate><EmployeeAttendance @key="State!.Form.Id" State="State!" /></ContentTemplate>
+                    </TabItem>
+                    <TabItem>
+                        <ChildContent><TabHeader Text="Payroll" /></ChildContent>
+                        <ContentTemplate><EmployeePay @key="State!.Form.Id" State="State!" /></ContentTemplate>
+                    </TabItem>
+                </TabItems>
+            </SfTab>
+        </section>
+    }
+</div>
+
+@code {
+    private int _tab;
+
+    /// <summary>The employee in the address, once they've been opened: until then the form has another, which the address doesn't follow.</summary>
+    private int? _opened;
+
+    private bool _left;
+
+    [Inject] private Serilog.ILogger Logger { get; set; } = null!;
+
+    [Parameter] public int? Id { get; set; }
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Employees];
+
+    // The pay and defaults the form shows are for whoever may change them; the list alone is anyone's.
+    private bool CanEdit => CurrentUser.CanEdit(AccessArea.Employees);
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.ChooseWorkbook.RegisterHandler(async i => i.SetOutput(await Workbooks.ReadAsync(EmployeeWorkbook.Read))));
+        AddSubscription(State.SaveWorkbook.RegisterHandler(async i =>
+            i.SetOutput(await Workbooks.SaveAsync($"Employees_{DateTime.Today:yyyy-MM-dd}", () => EmployeeWorkbook.Build(i.Input)))));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (Id is { } id && CanEdit && State!.Form.Id != id && !_left)
+        {
+            await State.OpenFromAddressAsync(id);
+        }
+
+        _opened = Id;
+        FollowPicked();
+    }
+
+    // The address names an employee only while they're the one in the form: come back to later, it would open over what's typed on another.
+    protected override void OnStateChanged(string? propertyName)
+    {
+        if (propertyName == nameof(EmployeesState.Form))
+        {
+            InvokeAsync(FollowPicked).Forget(Logger);
+        }
+    }
+
+    private void FollowPicked()
+    {
+        if (!_left && Id is { } id && id == _opened && State!.Form.Id != id && State.Employees.Count > 0)
+        {
+            MoveAddressTo("employees", replace: true);
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        _left = true;
+        base.Dispose(disposing);
+    }
+}

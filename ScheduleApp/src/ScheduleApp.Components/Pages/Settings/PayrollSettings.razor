@@ -1,0 +1,35 @@
+@inherits ScreenBase<PayrollSettingsState>
+@implements IReloadsOnChanges
+@inject CurrentUserState CurrentUser
+
+@* Settings → Payroll: what hours are worth. Each premium is what's paid on top of the plain rate. *@
+<div class="card-wrap" inert="@(!MayEdit)">
+    <section class="card fixed-card">
+        <h2 class="section-header">Premiums</h2>
+        <FormRow Label="Overtime" For="pay-overtime"><PercentField ID="pay-overtime" Value="Policy.OvertimeRatePercentage" ValueChanged="v => Policy.OvertimeRatePercentage = v ?? 0" /></FormRow>
+        <FormRow Label="Night Differential" For="pay-night"><PercentField ID="pay-night" Value="Policy.NightDiffRatePercentage" ValueChanged="v => Policy.NightDiffRatePercentage = v ?? 0" /></FormRow>
+        <FormRow Label="Rest Day" For="pay-rest-day"><PercentField ID="pay-rest-day" Value="Policy.RestDayPremiumPercentage" ValueChanged="v => Policy.RestDayPremiumPercentage = v ?? 0" /></FormRow>
+        <FormRow Label="Rest Day Overtime" For="pay-rest-day-overtime"><PercentField ID="pay-rest-day-overtime" Value="Policy.RestDayOvertimeRatePercentage" ValueChanged="v => Policy.RestDayOvertimeRatePercentage = v ?? 0" Tooltip="On top of the rest day's rate" /></FormRow>
+        <FormRow Label="Holiday" For="pay-holiday"><PercentField ID="pay-holiday" Value="Policy.HolidayPremiumPercentage" ValueChanged="v => Policy.HolidayPremiumPercentage = v ?? 0" Tooltip="100% pays the day twice" /></FormRow>
+    </section>
+    <section class="card fixed-card">
+        <h2 class="section-header">Pay</h2>
+        <FormRow Label="Standard Day" For="pay-standard-day"><NumberField ID="pay-standard-day" TValue="decimal" Min="1" Max="24" Suffix="hours" @bind-Value="Policy.StandardHoursPerDay" CssClass="field-narrow" /></FormRow>
+        <FormRow Label="Round Net Pay To" For="pay-rounding"><NumberField ID="pay-rounding" TValue="decimal" Format="N2" Min="0" Max="1000" @bind-Value="Policy.NetPayRoundingMultiple" CssClass="field-narrow" Tooltip="The nearest multiple: 1.00 for whole pesos, 0.01 to leave it as it is" /></FormRow>
+        <FormRow Label="Company Name" For="pay-company"><TextField ID="pay-company" Value="@Policy.CompanyName" ValueChanged="v => Policy.CompanyName = v ?? string.Empty" Tooltip="At the top of each payslip" /></FormRow>
+    </section>
+</div>
+@if (MayEdit)
+{
+    <SettingsSaveBar Form="State!" />
+}
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Settings];
+
+    private PayrollPolicy Policy => State!.Policy;
+
+    private bool MayEdit => CurrentUser.CanEdit(AccessArea.Settings);
+}

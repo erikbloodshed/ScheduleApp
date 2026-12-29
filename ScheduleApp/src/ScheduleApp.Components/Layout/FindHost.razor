@@ -1,0 +1,152 @@
+@using System.Reactive.Linq
+@implements IAsyncDisposable
+@inject QuickFindState Find
+@inject WorkspaceState Workspace
+@inject IJSRuntime JS
+@inject IServiceProvider Provider
+
+@* Find: Ctrl+K from anywhere, or the title bar's magnifier, opens a box over the names of every screen and
+   employee, and the Employee IDs, read afresh each time it opens. Every word typed has to be in a
+   name, in any order, ignoring capitals and accents; the best matches come first. The keyboard stays in the box: Up and
+   Down (and Page Up and Page Down) move the pick, Enter opens it on its own screen, as a link from another screen opens
+   one, and Esc closes Find: at the first press with the Vim keys on too, typing or not (its dialog's
+   closes-on-first-esc, which vim.js reads). A double-click on a match opens it too. The last search is still there,
+   selected, the next time Find opens. *@
+@{
+    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    _redraws?.Drawn();
+}
+@* On the title bar's right: a glyph button built like Back, Forward and the window's own. *@
+<button type="button" class="titlebar-button titlebar-small-glyph" data-title="Find (Ctrl+K)"
+        aria-label="Find" @onclick="OpenAsync">
+    <Icon Of="AppIcon.Search" />
+</button>
+
+<SfDialog Visible="_open" IsModal="true" Width="680px" ShowCloseIcon="true" CloseOnEscape="true" CssClass="find-dialog closes-on-first-esc">
+    <DialogEvents OnClose="Close" Opened="OnOpenedAsync" />
+    <DialogTemplates>
+        <Header>Find</Header>
+        <Content>
+            <TextField ID="find-query" Value="@Find.Query" ValueChanged="q => Find.Query = q" OnKey="OnKeyAsync"
+                       Placeholder="Name or Employee ID" CssClass="find-query" />
+            <div class="find-results">
+                <table class="line-grid">
+                    <thead><tr><th>Name</th><th class="col-kind">Kind</th><th class="col-group">Detail</th></tr></thead>
+                    <tbody>
+                        @for (var row = 0; row < Find.Results.Count; row++)
+                        {
+                            var result = Find.Results[row];
+                            <tr @key="result" id="@RowId(row)" class="@(ReferenceEquals(result, Find.SelectedResult) ? "selected" : "")"
+                                @onclick="() => Find.SelectedResult = result" @ondblclick="() => OpenResultAsync(result)">
+                                <td class="cell-text">@result.Name</td>
+                                <td class="cell-text muted">@result.Kind</td>
+                                <td class="cell-text muted">@result.Group</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Find.ResultsNote is { } note)
+            {
+                <p class="caption">@note</p>
+            }
+        </Content>
+    </DialogTemplates>
+    <DialogButtons>
+        <DialogButton Content="Open" IsPrimary="true" Disabled="Find.SelectedResult is null" OnClick="() => OpenResultAsync(Find.SelectedResult)" />
+        <DialogButton Content="Close" OnClick="Close" />
+    </DialogButtons>
+</SfDialog>
+
+@code {
+    private bool _open;
+    private RedrawGate? _redraws;
+    private DotNetObjectReference<FindHost>? _self;
+    private IJSObjectReference? _key;
+    private bool _disposed;
+
+    protected override void OnInitialized() => Find.PropertyChanged += OnFindChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _key = await JS.InvokeAsync<IJSObjectReference>("tinapayan.registerFindKey", _self).KeepUnlessGoneAsync(() => _disposed);
+        }
+    }
+
+    /// <summary>Ctrl+K, from anywhere in the window.</summary>
+    [JSInvokable]
+    public Task OpenFromKeyAsync() => InvokeAsync(OpenAsync);
+
+    // Find is drawn open before its names are read. The magnifier's click would draw it anyway, but Ctrl+K comes from the
+    // browser (OpenFromKeyAsync) rather than as an event, and then nothing else draws it until the names are in.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "BL0012", Justification = "Ctrl+K calls it outside an event.")]
+    private async Task OpenAsync()
+    {
+        _open = true;
+        Find.Screens = AppMenu.FoundScreens(Provider);
+        StateHasChanged();
+        await Find.LoadCommand.ExecuteAsync();
+    }
+
+    private void Close() => _open = false;
+
+    private async Task OnOpenedAsync() => await JS.InvokeVoidAsync("tinapayan.focus", "find-query");
+
+    private async Task OnKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await OpenResultAsync(Find.SelectedResult);
+            return;
+        }
+
+        var step = e.Key switch
+        {
+            "ArrowDown" => 1,
+            "ArrowUp" => -1,
+            "PageDown" => 10,
+            "PageUp" => -10,
+            _ => 0,
+        };
+        if (step == 0 || Find.Results.Count == 0)
+        {
+            return;
+        }
+
+        var at = Find.SelectedResult is { } picked ? Find.Results.IndexOf(picked) : -1;
+        var next = Math.Clamp(at + step, 0, Find.Results.Count - 1);
+        Find.SelectedResult = Find.Results[next];
+        await JS.InvokeVoidAsync("tinapayan.scrollIntoView", RowId(next));
+    }
+
+    // The match takes the tab showing, which asks about its unsaved changes first, or is gone to in the tab that has it.
+    private async Task OpenResultAsync(FoundRecord? result)
+    {
+        if (result is null)
+        {
+            return;
+        }
+
+        _open = false;
+        await Workspace.OpenAsync(result.Address);
+    }
+
+    // A row's id, by its place in the list: several may share one address.
+    private static string RowId(int row) => $"find-row-{row}";
+
+    // Find's changes come in a row (a load sets its results, their note and the pick): drawn once for them all.
+    private void OnFindChanged(object? sender, PropertyChangedEventArgs e) => Redraws.Request();
+
+    private RedrawGate Redraws => _redraws ??= new RedrawGate(InvokeAsync, StateHasChanged);
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        Find.PropertyChanged -= OnFindChanged;
+        await _key.StopAsync();
+        _self?.Dispose();
+    }
+}

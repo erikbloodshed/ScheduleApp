@@ -1,0 +1,10 @@
+@inject IServerLink Server
+
+@* Settings → Server Certificate, an administrator's alone (docs/adr/0003): the fingerprint this PC trusts, for the other PCs and the
+   shop's other apps to compare theirs with. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">Fingerprint</h2>
+        <p class="sign-in-fingerprint" id="server-fingerprint">@(Server.TrustedFingerprint ?? "None trusted on this PC yet.")</p>
+    </section>
+</div>

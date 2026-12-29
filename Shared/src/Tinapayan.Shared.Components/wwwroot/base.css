@@ -1,0 +1,3026 @@
+/* The look the shop's apps share: Syncfusion's Tailwind 3.4, light, recoloured to Catppuccin Latte, and the parts every app's
+   screens are made of. Each app's page links this before its own app.css, which has its accent's colours and its own screens'
+   styles (docs/adr/0008-one-stylesheet.md). */
+
+/* The apps' icons (AppIcons), kept as Bootstrap gives them. */
+@import url("bootstrap-icons/bootstrap-icons.min.css");
+
+:root {
+    --color-sf-primary-text-color: #dce0e8;
+    --color-sf-primary-text: #dce0e8;
+    --color-sf-primary-text-hover: #dce0e8;
+    --color-sf-primary-text-pressed: #dce0e8;
+    --color-sf-primary-text-focus: #dce0e8;
+    --color-sf-primary-text-disabled: #ffffff;
+
+    /* Tailwind's grays, as Latte's: text (gray-900 to 400) Text, Subtext 1, Subtext 0, Overlay 2 and Overlay 0; borders
+       (gray-200 to 400) Crust, Surface 0 and Surface 2; the tints over white (gray-50 to 200) halfway to Base, Base and
+       Mantle. Boxes, lists and tables stay white, on the cards' Base. */
+    --color-sf-content-text-color: #4c4f69;
+    --color-sf-content-text-color-alt1: #5c5f77;
+    --color-sf-content-text-color-alt2: #6c6f85;
+    --color-sf-content-text-color-alt3: #7c7f93;
+    --color-sf-content-text-color-alt4: #9ca0b0;
+    --color-sf-content-text-color-hover: #4c4f69;
+    --color-sf-content-text-color-pressed: #4c4f69;
+    --color-sf-content-text-color-focus: #4c4f69;
+    --color-sf-content-text-color-selected: #4c4f69;
+    --color-sf-content-text-color-dragged: #4c4f69;
+    --color-sf-content-text-color-disabled: #9ca0b0;
+    --color-sf-flyout-text-color: #4c4f69;
+    --color-sf-flyout-text-color-hover: #4c4f69;
+    --color-sf-flyout-text-color-pressed: #4c4f69;
+    --color-sf-flyout-text-color-focus: #4c4f69;
+    --color-sf-flyout-text-color-selected: #4c4f69;
+    --color-sf-flyout-text-color-disabled: #9ca0b0;
+    --color-sf-icon-color: #7c7f93;
+    --color-sf-icon-color-hover: #5c5f77;
+    --color-sf-icon-color-pressed: #7c7f93;
+    --color-sf-icon-color-disabled: #bcc0cc;
+    --color-sf-border-light: #dce0e8;
+    --color-sf-border: #ccd0da;
+    --color-sf-border-dark: #acb0be;
+    --color-sf-border-hover: #ccd0da;
+    --color-sf-border-pressed: #acb0be;
+    --color-sf-border-focus: #ccd0da;
+    --color-sf-border-selected: #acb0be;
+    --color-sf-border-dragged: #dce0e8;
+    --color-sf-border-disabled: #dce0e8;
+    --color-sf-flyout-border: #dce0e8;
+    --color-sf-content-bg-color-alt1: #f7f8fa;
+    --color-sf-content-bg-color-alt2: #eff1f5;
+    --color-sf-content-bg-color-alt3: #e6e9ef;
+    --color-sf-content-bg-color-alt4: #9ca0b0;
+    --color-sf-content-bg-color-alt5: #7c7f93;
+    --color-sf-content-bg-color-hover: #f7f8fa;
+    --color-sf-content-bg-color-pressed: #eff1f5;
+    --color-sf-content-bg-color-focus: #f7f8fa;
+    --color-sf-content-bg-color-selected: #e6e9ef;
+    --color-sf-content-bg-color-dragged: #eff1f5;
+    --color-sf-flyout-bg-color-hover: #eff1f5;
+    --color-sf-flyout-bg-color-pressed: #e6e9ef;
+    --color-sf-flyout-bg-color-focus: #eff1f5;
+    --color-sf-flyout-bg-color-selected: #e6e9ef;
+    --color-sf-overlay-bg-color: rgba(76, 79, 105, .5);
+    --color-sf-secondary-border-color: #ccd0da;
+    --color-sf-secondary-text-color: #4c4f69;
+    --color-sf-secondary-bg-color-hover: #eff1f5;
+    --color-sf-secondary-border-color-hover: #ccd0da;
+    --color-sf-secondary-text-color-hover: #4c4f69;
+    --color-sf-secondary-bg-color-pressed: #e6e9ef;
+    --color-sf-secondary-border-color-pressed: #ccd0da;
+    --color-sf-secondary-text-color-pressed: #4c4f69;
+    --color-sf-secondary-bg-color-focus: #eff1f5;
+    --color-sf-secondary-border-color-focus: #ccd0da;
+    --color-sf-secondary-text-color-focus: #4c4f69;
+    --color-sf-secondary-border-color-disabled: #dce0e8;
+
+    /* Its status colours, as Latte's: Green, Yellow (the apps' warnings' colour) and Red. Blue, for information, is each app's
+       own file's, as it's the accent of one. */
+    --color-sf-success: #40a02b;
+    --color-sf-warning: #df8e1d;
+    --color-sf-danger: #d20f39;
+    --color-sf-border-success: #40a02b;
+    --color-sf-border-warning: #df8e1d;
+    --color-sf-border-error: #d20f39;
+
+    /* The controls' type stays the app's, Segoe UI, as Fluent 2's was: the theme's Inter is wider, and would widen every
+       button and column. The theme's @import of Inter from Google Fonts isn't in the app's own (Shared/build), and the window
+       answers it empty where the page links the theme whole (MainPage). */
+    --e-font-name: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --page-background: #e6e9ef; /* Latte Mantle */
+    --card-background: #eff1f5; /* Latte Base */
+    --card-border: #dce0e8; /* Latte Crust */
+    --heading-foreground: #4c4f69; /* Latte Text */
+    --muted-foreground: #5c5f77; /* Latte Subtext 1 */
+
+    /* How tall a button, a box, a picker and a table's row and heading are ("Control heights" below). */
+    --control-height: 24px;
+
+    /* The tiles, notices and lists. */
+    --tile-rosewater: #ebdcdc;
+    --tile-flamingo: #ebd9dc;
+    --tile-pink: #eed8ed;
+    --tile-mauve: #dacbf4;
+    --tile-peach: #f2d5c6;
+    --tile-yellow: #ecddca;
+    --tile-green: #cce1cd;
+    --tile-teal: #c4dee3;
+    --tile-sky: #c0e2f2;
+    --info-background: #e5dff4; /* Latte Mauve, tint */
+    --info-foreground: #8136e3; /* Latte Mauve, deep */
+    --warning-foreground: #915c13; /* Latte Yellow, deep */
+    --list-background: #ffffff;
+}
+
+html, body {
+    margin: 0;
+    height: 100%;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    color: var(--heading-foreground);
+    background: var(--page-background);
+}
+
+/* An icon (Icon.razor, AppIcons): Bootstrap's, drawn in its icon font. It takes the size of where it sits, as the rules
+   below give it; Bootstrap's own drop of an eighth of that centres it on the text beside it. */
+.glyph {
+    font-style: normal;
+    line-height: 1;
+}
+
+.muted {
+    color: var(--muted-foreground);
+}
+
+/* The shell: the title bar, then the activity bar down the left edge with the screen beside it. */
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+/* The window's title bar, which the page draws (Layout/TitleBar.razor): 32px in the card colour, the heading on the
+   left, and on the right glyph buttons 40×32, with the theme's faint wash on hover, Close red. Windows drags the rest of the bar (IAppWindow). */
+.app-titlebar {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    background: var(--card-background);
+    flex: none;
+    user-select: none;
+}
+
+.app-heading {
+    margin-left: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The database open, when it isn't the installed one (TitleBar): a practice copy or another branch, in amber. */
+.titlebar-database {
+    margin-left: 10px;
+    padding: 1px 8px;
+    border: 1px solid #df8e1d; /* Latte Yellow */
+    border-radius: 10px;
+    color: #9a5f0c;
+    background: #faecd2;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.titlebar-fill {
+    flex: 1;
+    min-width: 8px;
+}
+
+.titlebar-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 40px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--heading-foreground);
+    font-size: 14px;
+}
+
+.titlebar-button:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+.titlebar-button:active:not(:disabled) {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.titlebar-button:disabled {
+    color: var(--muted-foreground);
+    opacity: 0.4;
+}
+
+.titlebar-button:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+/* Find, Back and Forward, at 12px. */
+.titlebar-small-glyph .glyph {
+    font-size: 12px;
+}
+
+.caption-buttons {
+    display: flex;
+    margin-left: 4px;
+}
+
+/* Minimize, Maximize, Restore Down and Close, drawn in 1px lines (TitleBar.razor). */
+.caption-glyph {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+}
+
+.caption-close:hover:not(:disabled) {
+    background: #c42b1c;
+    color: #fff;
+}
+
+.caption-close:active:not(:disabled) {
+    background: #c83c31;
+    color: #fff;
+}
+
+.app-body {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Where the screen shows, and the Settings dialog over it (Pages/Settings/SettingsDialog). Its stacking is its own, so the
+   sign-in panel covers the dialog with the screen, whatever layer Syncfusion gives it. */
+.app-screen {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+}
+
+/* The activity bar (Layout/ActivityBar.razor), as Visual Studio Code's: a 32px column of the screens' icons down the
+   left edge, each a 32×32 square with a 16px glyph, as the title bar's are, in the card colour, Settings at its foot. The screen showing has its icon in the accent, and a line of
+   the accent on its left edge; the rest are a lighter grey, and darken to the heading colour under the pointer. */
+
+/* The page's tooltips (Shared/Tooltips.razor), the activity bar's look for every data-title: its element wraps the whole
+   page but takes no part in its layout, nor in its type (the theme gives a tooltip's element 12px type, which everything
+   in it would inherit), and a long tooltip wraps rather than running across the window. */
+.app-tooltip-host {
+    all: inherit;
+    display: contents;
+}
+
+/* A tooltip for a component that puts its attributes where the pointer never is (SfCheckBox's hidden input): a span
+   around it carries the data-title. It needs a box of its own (not display: contents), as the tooltip is placed by it. */
+.tip-host {
+    display: inline-flex;
+}
+
+.e-tooltip-wrap.app-tooltip {
+    max-width: 320px;
+}
+
+/* The host and the SfTooltip's element between it and the bar pass the window's height down to the bar. */
+.activity-bar-host,
+.activity-bar-host > .e-tooltip {
+    display: flex;
+    flex: none;
+}
+
+.activity-bar {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: 32px;
+    box-sizing: border-box;
+    background: var(--card-background);
+    border-right: 1px solid var(--card-border);
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #7c7f93; /* Latte Overlay 2: light enough that hovering, to the heading colour, plainly darkens it */
+    text-decoration: none;
+}
+
+.activity-item .glyph {
+    font-size: 16px;
+}
+
+.activity-item:hover {
+    color: var(--heading-foreground);
+}
+
+.activity-item.active {
+    color: var(--color-sf-primary);
+    box-shadow: inset 2px 0 0 var(--color-sf-primary);
+}
+
+.activity-item:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+.activity-fill {
+    flex: 1;
+}
+
+.app-page {
+    flex: 1;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 4px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Cards: rounded, bordered, on the page's darker background. */
+.card {
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.section-header {
+    margin: 0 0 12px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--heading-foreground);
+}
+
+.home-card {
+    max-width: 640px;
+}
+
+/* A list beside a 320px form, as the Settings tabs lay out. */
+.list-and-form {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 16px;
+    align-items: start;
+    height: 100%;
+}
+
+.list-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.list-card .e-grid {
+    flex: 1;
+    min-height: 0;
+}
+
+/* A table typed straight into filling its tab, its buttons under it (Settings' Product Categories): the lines scroll. */
+.table-card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.table-card-lines {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    margin-bottom: 12px;
+    border-top: 1px solid var(--card-border);
+    scroll-padding-top: var(--line-row, var(--control-height)); /* a row scrolled to stops under the headings */
+}
+
+/* A report's (ReportTable) ends at its card's own foot: nothing's under it. */
+.report-lines {
+    margin-bottom: 0;
+}
+
+/* The headings stay above the rows as they scroll, in one piece, their lines with them. So each cell has lines of its own, on
+   its right and under it, and the line over the headings is the box's: the lines two cells share, as another table's do
+   (border-collapse), go with the rows, and headings kept there one by one leave slivers between them, where the rows show
+   through, at most widths and display scales. */
+.table-card-lines .line-grid {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table-card-lines .line-grid th,
+.table-card-lines .line-grid td {
+    border-width: 0 1px 1px 0;
+}
+
+.table-card-lines .line-grid tr > :first-child {
+    border-left-width: 1px;
+}
+
+.table-card-lines .line-grid thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+/* A tick in a table's cell (Roles' Product-owned and Into other sections), in the middle. */
+.line-grid th.col-tick,
+.line-grid td.cell-tick {
+    text-align: center;
+}
+
+/* A tick's frame and its empty label have margins that make it taller than a line (32px, where a row is 24): in any
+   table's cell, it's kept to the row's height. */
+.line-grid td:has(.e-checkbox-wrapper) {
+    line-height: 0;
+}
+
+.line-grid td .e-checkbox-wrapper,
+.line-grid td .e-checkbox-wrapper label {
+    height: auto;
+    vertical-align: middle;
+}
+
+.line-grid td .e-checkbox-wrapper .e-frame {
+    margin: 0;
+}
+
+.line-grid td .e-checkbox-wrapper .e-label {
+    display: none;
+}
+
+/* As a spreadsheet's cells, in a table typed straight into (LineGrid's, marked typed-into): a picker's arrow (and a
+   box's calendar and clear buttons) and an unticked tick show only on the row under the pointer or with the cursor. A
+   tick that's ticked always shows: it says something. They're hidden, not taken out, so a cell's text doesn't move as
+   the pointer crosses it. A list to tick is read by its ticks, and shows them all: a table with only the lines' look, or one
+   typed straight into whose box says --idle-tick: visible. */
+.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-input-group-icon,
+.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-clear-icon {
+    visibility: hidden;
+}
+
+.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-checkbox-wrapper .e-frame:not(.e-check):not(.e-stop) {
+    visibility: var(--idle-tick, hidden);
+}
+
+.form-row {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.form-label {
+    color: var(--muted-foreground);
+}
+
+.button-row {
+    display: flex;
+    gap: 8px;
+}
+
+.button-row .glyph {
+    margin-right: 4px;
+}
+
+/* The Settings dialog (Settings/SettingsDialog): its pages listed down the left, the one picked beside them, each
+   scrolling on its own. Syncfusion fixes a dialog's tallest height as it opens, which a window made larger would outgrow. */
+.settings-dialog.e-dialog {
+    max-height: none !important;
+}
+
+.settings-dialog.e-dialog .e-dlg-content {
+    display: flex;
+    gap: 8px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.settings-tabs {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    width: 168px;
+    box-sizing: border-box;
+    padding: 4px;
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    overflow: auto;
+}
+
+.settings-tab {
+    flex: none;
+    margin: 0;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--heading-foreground);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.settings-tab:hover {
+    background: var(--card-border);
+}
+
+.settings-tab:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+.settings-tab.active {
+    background: var(--accent-soft);
+    color: var(--accent-foreground);
+    font-weight: 600;
+}
+
+.settings-tab-page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow: auto;
+}
+
+/* The Settings dialog's own list (Settings/SettingsDialog): the search box over the pages by group, which scroll under it. */
+.settings-nav {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    width: 208px;
+    min-height: 0;
+    /* The box's ring while it has the cursor. */
+    padding: 2px;
+}
+
+.settings-nav .settings-tabs {
+    flex: 1;
+    width: auto;
+    min-height: 0;
+}
+
+/* Closer together than a short list's, so a long one shows whole in most windows. */
+.settings-nav .settings-tab {
+    padding-block: 2px;
+}
+
+.settings-group {
+    flex: none;
+    margin: 6px 10px 0;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.settings-group:first-child {
+    margin-top: 4px;
+}
+
+/* What's on a page that a search found it by, under its name. */
+.settings-found {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.settings-none-found {
+    margin: 8px 10px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+}
+
+/* A page that clears the app's data. */
+.settings-tab.clears-data,
+.clears-data-card .section-header {
+    color: var(--color-sf-danger);
+}
+
+.clears-data-card {
+    border-color: var(--color-sf-danger);
+}
+
+/* Over every page: its name, what it's for and who it's for. */
+.settings-page-header {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+    padding: 4px 4px 0;
+}
+
+.settings-page-name {
+    margin: 0 0 2px;
+    color: var(--heading-foreground);
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.settings-reach {
+    flex: none;
+    padding: 3px 10px;
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* At a page's foot, in reach however far it's scrolled: its one Discard and one Save. */
+.settings-save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding: 10px 16px;
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+}
+
+.settings-save-bar.has-changes {
+    border-color: var(--color-sf-primary);
+}
+
+.settings-save-bar .glyph {
+    margin-right: 4px;
+}
+
+.settings-save-state {
+    flex: 1;
+    color: var(--heading-foreground);
+    font-weight: 600;
+}
+
+/* What fills the page or wraps over it keeps off the bar. */
+.settings-tab-page > .card-wrap,
+.settings-tab-page > .table-card,
+.settings-tab-page > .list-card {
+    margin-bottom: 12px;
+}
+
+.settings-tab-page > .list-card {
+    flex: 1;
+    height: auto;
+}
+
+/* Find (Ctrl+K): its box over the matches, which scroll under it. */
+.find-dialog .find-query {
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+.find-results {
+    max-height: 360px;
+    overflow: auto;
+}
+
+.find-results tbody tr {
+    cursor: pointer;
+}
+
+.find-results tbody tr.selected {
+    background: var(--accent-soft);
+}
+
+.find-results .col-kind {
+    width: 140px;
+}
+
+.find-results .col-group {
+    width: 170px;
+}
+
+/* A banner's message kept as its lines have it: the backups' warning says what's wrong, then what to do. */
+.app-banner-text span:last-child {
+    white-space: pre-line;
+}
+
+/* The confirmation dialog's message, beside a warning sign. */
+.confirm-message {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.glyph.confirm-glyph {
+    font-size: 24px;
+    color: #df8e1d; /* Latte Yellow */
+}
+
+/* "Save the changes to Pandesal?", then a blank line, then what each answer does. */
+.confirm-text {
+    white-space: pre-line;
+}
+
+/* Blazor's own error bar, for a failure no screen caught. */
+#blazor-error-ui {
+    background: #fdf3f4;
+    border-top: 1px solid #d20f39;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}
+
+.form-extra {
+    margin-top: 8px;
+}
+
+/* A warning for the whole app, under the header: the database missing updates. */
+.app-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    background: #fdf6e3;
+    border-bottom: 1px solid #df8e1d;
+    color: #4c4f69;
+    flex: none;
+}
+
+.app-banner .glyph {
+    color: #df8e1d;
+    font-size: 16px;
+}
+
+/* The reminder to set Also Copy To: its message takes the room, its two buttons (Choose a Folder, and the × that closes it
+   until the next start) keep to the right. */
+.app-banner-message {
+    flex: 1;
+}
+
+.app-banner-reminder .e-btn {
+    flex: none;
+}
+
+/* The sign-in page (Layout/SignInScreen): the whole window under the title bar, in the card colour, its title, text,
+   boxes and button one column centred on the window, each centred in it, the labels over their boxes. Locked after a
+   sign-in, it covers the screens, which wait under it as they were, so nothing of them shows. */
+.sign-in-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    padding: 16px;
+    background: var(--card-background);
+    overflow: auto;
+}
+
+/* margin: auto rather than the flex parent's centring, so a window too short for it scrolls from its top. */
+.sign-in-page {
+    width: 320px;
+    max-width: 100%;
+    margin: auto;
+    text-align: center;
+}
+
+.sign-in-page .sign-in-title {
+    margin: 0 0 8px;
+    font-size: 28px;
+}
+
+.sign-in-page .caption {
+    margin: 0 0 20px;
+}
+
+.sign-in-page .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+}
+
+.sign-in-page .form-field {
+    text-align: left;
+}
+
+.sign-in-page .button-row {
+    justify-content: center;
+}
+
+/* A dialog's buttons drawn in its content rather than its footer (Add Tags), at its bottom right as the footer's are. */
+.dialog-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.sign-in-error {
+    margin: 8px 0 0;
+    color: #d20f39; /* Latte Red */
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+/* A screen that failed, in its place (ScreenErrorBoundary): a card with a warning sign, as the banners have, and the way
+   back to the screen. */
+.screen-error {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    max-width: 640px;
+    margin: 24px;
+    padding: 16px 20px;
+    background: var(--card-background);
+    border: 1px solid #df8e1d;
+    border-radius: 6px;
+    color: var(--heading-foreground);
+}
+
+.screen-error .glyph.screen-error-glyph {
+    color: #df8e1d;
+    font-size: 20px;
+}
+
+.screen-error-text p {
+    margin: 0 0 8px;
+}
+
+.screen-error-title {
+    font-weight: 600;
+}
+
+/* Cards of their own width that wrap in a narrow window (Costing Defaults). */
+.card-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.fixed-card {
+    width: 440px;
+}
+
+.caption {
+    margin: -4px 0 12px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.card-header-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.form-field {
+    min-width: 0;
+}
+
+.form-row .form-label {
+    white-space: nowrap;
+}
+
+.read-only-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Settings' About: Copy, over the cards. */
+.about-actions {
+    margin-bottom: 16px;
+}
+
+/* What each fact is, and the fact, a long folder wrapping so all of it can be read and picked up. */
+.about-facts {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+}
+
+.about-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.icon-only .glyph {
+    margin-right: 0;
+}
+
+.e-btn .glyph {
+    font-size: 14px;
+}
+
+.e-btn .glyph + .command-label {
+    margin-left: 6px;
+}
+
+/* ---- Fluent 2's measures, kept under Tailwind 3.4: the screens were laid out on Fluent 2, so where Tailwind spaces a
+   control differently, the space is put back, and Tailwind gives only the look (colours, corners, shadows, focus rings).
+   Each rule names the theme's own selectors, to outweigh them. ---- */
+
+/* A button: 12px a side (Tailwind's 8px made every button 8px narrower) and its text on Fluent's line; an icon's button
+   (a dialog's ✕) 8px a side as both themes have it, and a small one 8px. */
+.e-btn,
+.e-css.e-btn {
+    padding-left: 12px;
+    padding-right: 12px;
+    line-height: 20px;
+}
+
+.e-btn.e-icon-btn,
+.e-css.e-btn.e-icon-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+    line-height: 14px;
+}
+
+.e-btn.e-small,
+.e-css.e-btn.e-small,
+.e-small .e-btn,
+.e-small.e-btn,
+.e-small .e-css.e-btn,
+.e-small.e-css.e-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+    line-height: 16px;
+}
+
+/* A box's text 12px from its right edge (Tailwind's 0 put a number against the border), its left the theme's 8px;
+   the same with the cursor in it, or the number would move as the box takes it. */
+input.e-input,
+.e-input-group input.e-input,
+.e-input-group.e-control-wrapper input.e-input,
+textarea.e-input,
+.e-input-group textarea.e-input,
+.e-input-group.e-control-wrapper textarea.e-input,
+.e-input-group input.e-input:focus,
+.e-input-group.e-control-wrapper input.e-input:focus,
+.e-input-group.e-input-focus input.e-input,
+.e-input-group.e-control-wrapper.e-input-focus input.e-input,
+.e-input-group textarea.e-input:focus,
+.e-input-group.e-control-wrapper textarea.e-input:focus {
+    padding-right: 12px;
+}
+
+/* A checkbox: 32px tall with its label, as Fluent spaced its box and label (Tailwind's has none, 17px), the label in
+   the text's weight. */
+.e-checkbox-wrapper,
+.e-css.e-checkbox-wrapper {
+    border: 1px solid transparent;
+    line-height: 0;
+}
+
+.e-checkbox-wrapper .e-frame,
+.e-css.e-checkbox-wrapper .e-frame {
+    margin: 7.2px 8px;
+}
+
+.e-checkbox-wrapper .e-frame + .e-label,
+.e-css.e-checkbox-wrapper .e-frame + .e-label {
+    margin: 6px 8px 6px 4px;
+}
+
+.e-checkbox-wrapper .e-label,
+.e-css.e-checkbox-wrapper .e-label {
+    font-weight: normal;
+}
+
+/* A ticked box that can't be changed: the theme's tick is the same pale shade as its box, so it looked empty. */
+.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-check,
+.e-css.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-check,
+.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-stop,
+.e-css.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-stop {
+    border-color: #bcc0cc;
+    background-color: var(--color-sf-content-bg-color);
+    color: #7c7f93;
+}
+
+/* A tab strip (SfTab): Fluent's 44px, and 10px a side, where Tailwind's 48px and 12px took the tabs' content 4px and
+   every tab 4px wider. The tab picked keeps Tailwind's 1px sides. One at a form's foot is lower (.details-tabs). */
+.e-tab .e-tab-header,
+.e-tab .e-tab-header .e-toolbar-items {
+    height: 44px;
+    min-height: 44px;
+}
+
+.e-tab .e-tab-header .e-toolbar-item:not(.e-separator) {
+    height: 44px;
+    min-height: 44px;
+}
+
+.e-tab .e-tab-header .e-toolbar-item .e-tab-wrap {
+    height: 44px;
+    padding: 0 10px;
+}
+
+.e-tab .e-tab-header .e-toolbar-item .e-text-wrap,
+.e-tab .e-tab-header .e-toolbar-item.e-active .e-text-wrap {
+    height: 44px;
+}
+
+/* A dialog: Fluent's heading, 76px with its 20px title, and its margins, so what's in it (Settings' tables) keeps its
+   size; Tailwind's 40px heading gave the tables 36px more. */
+.e-dialog {
+    border: 1px solid transparent;
+}
+
+.e-dialog .e-dlg-header-content {
+    padding: 24px 24px 20px 24px;
+    border-bottom: 0;
+}
+
+.e-dialog .e-dlg-header {
+    font-size: 20px;
+    line-height: 32px;
+}
+
+.e-dialog .e-dlg-content {
+    padding: 20px 24px 10px 24px;
+}
+
+.e-dialog .e-dlg-header-content + .e-dlg-content {
+    padding-top: 0;
+}
+
+.e-dialog .e-footer-content {
+    padding: 10px 24px 20px 24px;
+    border-top: 0;
+}
+
+/* ---- Control heights: a button, a box, a picker and a table's row and heading are all --control-height tall, where the
+   theme's are 32px. Each is given the height itself, not padding that adds up to it: at a display scale other than 100%
+   a 1px border is drawn thinner (0.8px at 125%), and the sum came out short. A LineGrid's rows are sized in
+   record-screens.css, and an SfGrid's by its RowHeight. ---- */
+
+/* A button of any kind: the theme padded an icon's, a drop-down's and a small one each differently. A <button> centres
+   what it holds; a link drawn as a button (the header's Change Password) is told to. */
+.e-btn,
+.e-css.e-btn,
+.e-btn.e-icon-btn,
+.e-css.e-btn.e-icon-btn,
+.e-btn.e-small,
+.e-css.e-btn.e-small {
+    box-sizing: border-box;
+    height: var(--control-height);
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+a.e-btn {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* A dialog's ✕, which the theme makes a 32px square. */
+.e-dialog .e-dlg-header-content .e-btn.e-dlg-closeicon-btn {
+    width: var(--control-height);
+    height: var(--control-height);
+    padding: 0;
+}
+
+/* The theme moves the ✕ up and left for the padding taken off its button above. */
+.e-dialog .e-btn .e-btn-icon.e-icon-dlg-close {
+    margin-top: 0;
+    margin-left: 0;
+}
+
+/* A box or a picker, its input filling it inside the border. A box on its own (the account pages') is the input. */
+input.e-input {
+    height: var(--control-height);
+}
+
+.e-input-group,
+.e-input-group.e-control-wrapper {
+    box-sizing: border-box;
+    height: var(--control-height);
+}
+
+.e-input-group input,
+.e-input-group.e-control-wrapper input,
+.e-input-group input.e-input,
+.e-input-group.e-control-wrapper input.e-input {
+    height: 100%;
+}
+
+/* A box of several lines (TextField's Rows): as tall as its lines, the border round all of them. */
+.e-input-group.e-multi-line-input {
+    height: auto;
+}
+
+.e-input-group.e-multi-line-input textarea.e-input {
+    height: auto;
+    padding: 4px 8px;
+    line-height: 1.4;
+    resize: vertical;
+}
+
+/* A picker's arrow and a box's clear and calendar buttons, which held the box at the theme's height. */
+.e-input-group .e-input-group-icon,
+.e-input-group.e-control-wrapper .e-input-group-icon,
+.e-input-group .e-clear-icon,
+.e-input-group.e-control-wrapper .e-clear-icon,
+.e-input-group-icon.e-date-icon,
+.e-control-wrapper .e-input-group-icon.e-date-icon {
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+/* A list with checkboxes (SfMultiSelect, the Print dialog's Print list): what it shows, the products ticked or its
+   placeholder, kept the theme's 28px line inside the box, so it sat lower than a picker's text beside it. */
+.e-multiselect.e-input-group .e-multi-select-wrapper {
+    min-height: 0;
+    height: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.e-multiselect.e-input-group .e-delim-values {
+    line-height: calc(var(--control-height) - 2px);
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.e-multiselect.e-input-group .e-multi-select-wrapper input.e-dropdownbase {
+    height: calc(var(--control-height) - 2px);
+    min-height: 0;
+}
+
+/* Its drop-down arrow and its clear button (the ✕ shown on hover with something ticked) fill the box, as a picker's
+   arrow does, their glyph centred in it. The theme sized them for its 32px box (32px and 28px tall, the arrow with 9px
+   above and below) and hung them from the box's bottom by a negative margin (top: 100%; margin-top: -2.3em, -2em), so in
+   the app's compact box each sat 3 to 5px above the middle. The theme's selectors name e-control-container too. */
+.e-multiselect.e-control-container.e-input-group .e-multi-select-wrapper .e-input-group-icon.e-ddl-icon,
+.e-multiselect.e-control-container.e-input-group .e-multi-select-wrapper .e-clear-icon {
+    top: 0;
+    bottom: 0;
+    height: auto;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+/* A box of tags (SfMultiSelect in Box mode: Extra Info's Tags, the Products list's Add Tags and Remove Tags): at least
+   three lines of chips tall, and taller as more wrap, where every box is held to --control-height and the theme's 28px
+   lines cropped the second. Its chips sit 4px apart and 4px in from its border (2px each side, and 2px of the box's
+   own), each line 26px, the box at least 3 × 26 + 4 inside its 1px border; the text typed sits on a chip's line. */
+.tags-box.e-multiselect.e-input-group {
+    height: auto;
+    min-height: 84px;
+    align-items: flex-start;
+}
+
+.tags-box.e-multiselect.e-input-group .e-multi-select-wrapper {
+    min-height: 82px;
+    padding: 2px;
+}
+
+/* Its label in a form row (Add Tags) level with its first line of chips, as Extra Info's is, not halfway down it. */
+.form-row:has(.tags-box) {
+    align-items: start;
+}
+
+.form-row:has(.tags-box) > .form-label {
+    padding-top: 6px;
+}
+
+.tags-box.e-multiselect .e-multi-select-wrapper .e-chips {
+    margin: 2px;
+}
+
+.tags-box.e-multiselect.e-input-group .e-multi-select-wrapper input.e-dropdownbase {
+    margin: 2px 0;
+}
+
+/* Its chips in a Sapphire tint with a Sapphire edge and the dark ink, where the theme drew #f5f5f5 on white, which
+   couldn't be seen; deeper as the pointer is over one, and Sapphire itself, with the light text a button in the accent
+   has, for the one Backspace or the arrows pick. The theme colours the name by -webkit-text-fill-color too. */
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips {
+    background-color: var(--accent-chip);
+    border-color: var(--color-sf-primary);
+}
+
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips:hover {
+    background-color: #acdbe4;
+}
+
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips.e-chip-selected,
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips.e-chip-selected:hover {
+    background-color: var(--color-sf-primary);
+}
+
+.tags-box.e-multiselect .e-multi-select-wrapper .e-chips > .e-chipcontent,
+.tags-box.e-multiselect .e-multi-select-wrapper .e-chips > .e-chipcontent:hover,
+.tags-box.e-multiselect .e-multi-select-wrapper .e-chips .e-chips-close::before {
+    color: var(--color-sf-primary-darker);
+    -webkit-text-fill-color: var(--color-sf-primary-darker);
+}
+
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips.e-chip-selected > .e-chipcontent,
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips.e-chip-selected .e-chips-close::before {
+    color: var(--color-sf-primary-text-color);
+    -webkit-text-fill-color: var(--color-sf-primary-text-color);
+}
+
+/* A picker's list (PickField). Every highlight in it looks the same: the pale Sapphire the screens' lists and tables mark
+   their selected row with, in the list's own ink and weight (the theme's, #f5f5f5 on the list's white, couldn't be
+   seen). The item Enter takes also has a deep Sapphire bar down its left side: the theme marks it e-item-focus (the first
+   item as the list opens on an empty box, the best match for what's typed) or e-active (the item the box holds as it
+   opens, the one Down or Up moved to), one item at a time. The item under the mouse (e-hover), which a click takes,
+   has the tint alone. Each rule names the theme's own classes with it, to outweigh the theme's. */
+.e-dropdownbase .e-list-item.e-hover,
+.e-dropdownbase .e-list-item.e-active,
+.e-dropdownbase .e-list-item.e-active.e-hover,
+.e-dropdownbase .e-list-item.e-item-focus {
+    background: var(--accent-soft);
+    color: var(--color-sf-content-text-color);
+}
+
+.e-dropdownbase .e-list-item.e-active,
+.e-dropdownbase .e-list-item.e-item-focus {
+    box-shadow: inset 3px 0 0 var(--color-sf-primary-bg-color-selected);
+}
+
+/* A picker's list as a table (PickField's Columns), drawn as a LineGrid: headings, grid lines both ways, and empty rows
+   from the last line to the foot, where an item can be added (OnAddNew). The list shows eight rows however few it
+   lists, and scrolls past eight. The headings, the lines listed and
+   the columns' lines are all as wide as the popup leaves (100cqw), so they stay in line whether the list scrolls or not:
+   its scroll bar, when it has one, lies over the last cell's end, which is padded for it. The empty rows' lines are the
+   list's background, which scrolls with it, a line of the list exactly one of its rows. */
+.e-ddl.e-popup.pick-table {
+    container-type: inline-size;
+}
+
+.e-ddl.e-popup.pick-table .e-dropdownbase {
+    height: calc(8 * var(--control-height));
+    overflow-x: hidden;
+    background: linear-gradient(to bottom, transparent calc(var(--control-height) - 1px), var(--card-border) 0) 0 0 / 100% var(--control-height) local, #fafbfc;
+}
+
+.e-ddl.e-popup.pick-table .e-ddl-header {
+    background: var(--card-background);
+    border-bottom: 1px solid var(--card-border);
+}
+
+.e-ddl.e-popup.pick-table .e-dropdownbase .e-list-parent {
+    margin: 0;
+    padding: 0;
+}
+
+.e-ddl.e-popup.pick-table .e-dropdownbase .e-list-item {
+    box-sizing: border-box;
+    height: var(--control-height);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--card-border);
+    line-height: calc(var(--control-height) - 1px);
+    text-indent: 0;
+}
+
+.e-ddl.e-popup.pick-table .e-dropdownbase .e-list-item:not(.e-hover, .e-active, .e-item-focus) {
+    background: var(--list-background);
+}
+
+/* "No records found", in the first of the empty rows. */
+.e-ddl.e-popup.pick-table .e-dropdownbase.e-nodata {
+    padding: 0 8px;
+    line-height: calc(var(--control-height) - 1px);
+    text-align: left;
+}
+
+.pick-row {
+    display: grid;
+    width: 100cqw;
+}
+
+.pick-row > span {
+    padding: 0 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pick-row > .number {
+    text-align: right;
+}
+
+.pick-row > :last-child {
+    padding-right: 20px;
+}
+
+.pick-headings {
+    font-weight: 600;
+    line-height: calc(var(--control-height) - 1px);
+}
+
+/* Over the list, which has a place of its own in the popup and would hide them. */
+.pick-lines {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+}
+
+.pick-with-info .pick-lines {
+    right: 180px;
+}
+
+.pick-lines > div {
+    display: grid;
+    height: 100%;
+}
+
+.pick-lines span:not(:last-child) {
+    border-right: 1px solid var(--card-border);
+}
+
+/* Over the columns' lines, which go on under it. */
+.pick-add {
+    position: relative;
+    z-index: 2;
+    padding: 2px 4px;
+    background: var(--card-background);
+    border-top: 1px solid var(--card-border);
+}
+
+/* What's known of one of the list's items (PickField's Info), down the open list's right side: inside the list's own box,
+   so the two are kept in the window together. */
+.e-ddl.e-popup.pick-with-info {
+    box-sizing: border-box;
+    padding-right: 180px;
+}
+
+.pick-info {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 180px;
+    padding: 8px 12px;
+    overflow: auto;
+    background: var(--card-background);
+    border-left: 1px solid var(--card-border);
+}
+
+.pick-info h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pick-info dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 0 0 8px;
+}
+
+.pick-info dt {
+    color: var(--muted-foreground);
+}
+
+.pick-info dd {
+    margin: 0;
+    text-align: right;
+}
+
+/* What opens the item, at the foot however little is told of it. */
+.pick-info > button {
+    flex: none;
+    align-self: center;
+    margin-top: auto;
+}
+
+/* A picker shown by a look-alike until it has the cursor (PickField's Deferred): the look-alike wears the combo box's own
+   classes, so it's drawn the same. While the combo box is made, the look-alike keeps its place and the cursor, and the
+   combo box waits over it unseen, taking no clicks, until the cursor is handed to it. */
+.deferred-pick-cell {
+    display: block;
+    position: relative;
+}
+
+.deferred-pick-cell.handing-over > .e-input-group:not(.deferred-pick) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* A grid's heading row, as tall as its rows (RowHeight). */
+.e-grid .e-gridheader .e-headercell,
+.e-grid .e-gridheader .e-detailheadercell {
+    height: var(--control-height);
+}
+
+.busy-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted-foreground);
+}
+
+.busy-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--card-border);
+    border-top-color: var(--color-sf-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* A grid that fills its card: its heading stays put and its rows scroll under it. Syncfusion sizes the rows' scroller
+   from the Height it's given, which a percentage of a flex item doesn't settle, so the grid is laid out as a column. */
+.list-card .e-grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    height: auto !important;
+}
+
+.list-card .e-grid > .e-gridheader {
+    flex: none;
+}
+
+.list-card .e-grid > .e-gridcontent {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.list-card .e-grid > .e-gridcontent > .e-content {
+    flex: 1;
+    height: auto !important;
+    overflow: auto !important;
+}
+
+/* The toasts: a red edge for what went wrong, green for what was done. */
+.e-toast-container .e-toast {
+    background: #fff;
+    color: var(--heading-foreground);
+    border: 1px solid var(--card-border);
+    border-left-width: 4px;
+    box-shadow: 0 4px 16px rgba(76, 79, 105, 0.22);
+}
+
+.e-toast-container.e-toast-danger .e-toast,
+.e-toast-container .e-toast.e-toast-danger {
+    border-left-color: #d20f39;
+    background: #fdf3f4;
+}
+
+.e-toast-container.e-toast-success .e-toast,
+.e-toast-container .e-toast.e-toast-success {
+    border-left-color: #40a02b;
+    background: #f1faf1;
+}
+
+.e-toast-container .e-toast .e-toast-message,
+.e-toast-container .e-toast .e-toast-content {
+    color: var(--heading-foreground);
+}
+
+/* ---- The Vim keys (Settings → Keyboard; wwwroot/vim.js). ---- */
+
+/* NORMAL or INSERT, on the title bar before Find. */
+.vim-mode {
+    margin-right: 6px;
+    padding: 2px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--heading-foreground);
+    background: var(--accent-soft);
+    border: 1px solid var(--card-border);
+}
+
+.vim-mode.vim-insert {
+    color: #fff;
+    background: #40a02b;
+    border-color: #40a02b;
+}
+
+/* f: a label on everything that can be clicked. */
+.vim-hints {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    pointer-events: none;
+}
+
+.vim-hint {
+    position: absolute;
+    padding: 0 4px;
+    border: 1px solid #c38a22;
+    border-radius: 3px;
+    font: 700 11px/15px Consolas, "Cascadia Mono", monospace;
+    text-transform: uppercase;
+    color: #302505;
+    background: linear-gradient(#fff785, #ffc542);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.vim-hint b {
+    color: #d4ac3a;
+}
+
+/* The command line along the bottom, and what a command had to say. */
+.vim-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20001;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 12px;
+    font: 14px/22px Consolas, "Cascadia Mono", monospace;
+    color: var(--heading-foreground);
+    background: var(--card-background);
+    border-top: 1px solid var(--card-border);
+    box-shadow: 0 -2px 10px rgba(76, 79, 105, 0.18);
+}
+
+.vim-bar input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+}
+
+.vim-flash {
+    color: #8c0f2c;
+    background: #fdf3f4;
+}
+
+/* ?: the keys for wherever the cursor is. */
+.vim-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 20002;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(76, 79, 105, 0.35);
+}
+
+.vim-sheet-card {
+    max-width: min(1100px, 94vw);
+    max-height: 90vh;
+    overflow: auto;
+    padding: 16px 22px;
+    border-radius: 8px;
+    background: var(--card-background);
+    box-shadow: 0 8px 30px rgba(76, 79, 105, 0.35);
+}
+
+.vim-sheet-card h2 {
+    margin: 0 0 8px;
+    font-size: 16px;
+}
+
+.vim-sheet-card h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--muted-foreground);
+}
+
+.vim-sheet-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+.vim-sheet-card dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 12px;
+    margin: 0;
+    font-size: 12.5px;
+}
+
+.vim-sheet-card dt {
+    font: 700 12px/18px Consolas, "Cascadia Mono", monospace;
+    white-space: nowrap;
+}
+
+.vim-sheet-card dd {
+    margin: 0;
+}
+
+.vim-sheet-card p {
+    margin: 10px 0 0;
+    color: var(--muted-foreground);
+    font-size: 12px;
+}
+
+/* The Vim keys' sum (Ctrl+R =): why it can't be worked out, beside it. */
+.vim-sum .vim-sum-error {
+    margin-left: 12px;
+    color: #d20f39; /* Latte Red */
+}
+
+/* A product's rule (Products): its fields one to a row, wide enough for their labels. */
+.rule-fields {
+    max-width: 680px;
+}
+
+.rule-fields .form-row {
+    grid-template-columns: 180px minmax(0, 1fr);
+}
+
+/* An order's form (Orders): its fields in two columns of label and field. */
+.order-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+}
+
+.order-fields .form-row {
+    grid-template-columns: 150px minmax(0, 1fr);
+}
+
+/* An order's checks, each with its outcome first, coloured as the theme colours a toast. */
+.order-checks ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.order-check {
+    padding: 4px 0;
+}
+
+.order-check-outcome {
+    display: inline-block;
+    min-width: 48px;
+    font-weight: 600;
+}
+
+.order-check.failed .order-check-outcome {
+    color: var(--color-danger, #d20f39);
+}
+
+.order-check.passed .order-check-outcome {
+    color: var(--color-success, #40a02b);
+}
+
+/* The Orders list's Show picker, at the toolbar's end. */
+.list-show {
+    margin-left: auto;
+    width: 150px;
+}
+
+/* The open database's name under the sign-in page's title, small and quiet (SignInScreen); the button for the others in
+   the page's bottom left corner (SignInDatabases), any error from opening one beside it. Its list is drawn inside the
+   page (AppendTo), but Syncfusion places it below the button in the window's coordinates, past the window's foot here,
+   so it's fixed just over the button instead; scrolled when there are many (a developer's server). */
+.sign-in-page .sign-in-open-database {
+    margin: -4px 0 16px;
+    font-size: 13px;
+    color: var(--muted-foreground);
+}
+
+.sign-in-databases {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sign-in-databases .sign-in-error {
+    margin: 0;
+}
+
+.sign-in-database-icon {
+    display: block;
+}
+
+.sign-in-databases .sign-in-database .e-caret {
+    display: none;
+}
+
+.sign-in-screen .e-dropdown-popup {
+    position: fixed;
+    left: 16px !important;
+    top: auto !important;
+    bottom: 48px !important;
+}
+
+.sign-in-screen .e-dropdown-popup .drop-down-items {
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+/* ---- The list beside the picked record's header and tabs. ---- */
+.record-screen {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 4px;
+}
+
+.record-details {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* ---- A record view's tabs (Shared/RecordTabStrip), over the form of the one showing, as Visual Studio Code's editors:
+   a darker strip, the tab showing in the card's colour under a line of the accent, the preview tab's name in italics, and
+   a dot for unsaved changes where the ✕ is, the ✕ under the pointer. A tab's ✕ shows on the tab showing or under the
+   pointer. ---- */
+.record-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    flex: none;
+    min-height: 30px;
+    padding: 4px 4px 0;
+    overflow-x: auto;
+    background: var(--card-border);
+    border-radius: 8px;
+}
+
+.record-tab {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 240px;
+    flex: none;
+    border-top: 2px solid transparent;
+    border-radius: 6px 6px 0 0;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+}
+
+.record-tab:hover {
+    background: var(--card-background);
+}
+
+.record-tab.active {
+    background: var(--card-background);
+    border-top-color: var(--color-sf-primary);
+    color: var(--heading-foreground);
+}
+
+.record-tab-link {
+    min-width: 0;
+    padding: 4px 4px 6px 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: inherit;
+    text-decoration: none;
+}
+
+.record-tab.preview .record-tab-link {
+    font-style: italic;
+}
+
+.record-tab-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-right: 6px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font-size: 10px;
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+.record-tab:not(.active):not(:hover):not(.dirty) .record-tab-close {
+    visibility: hidden;
+}
+
+.record-tab-close:hover,
+.record-tab-close:focus-visible {
+    background: rgba(76, 79, 105, 0.14);
+    opacity: 1;
+}
+
+.record-tab-dot {
+    display: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.record-tab.dirty .record-tab-close {
+    opacity: 0.85;
+}
+
+.record-tab.dirty .record-tab-dot {
+    display: block;
+}
+
+.record-tab.dirty .record-tab-close .glyph,
+.record-tab.dirty .record-tab-close:hover .record-tab-dot,
+.record-tab.dirty .record-tab-close:focus-visible .record-tab-dot {
+    display: none;
+}
+
+.record-tab.dirty .record-tab-close:hover .glyph,
+.record-tab.dirty .record-tab-close:focus-visible .glyph {
+    display: inline;
+}
+
+/* The view with no tab open, in an app whose views start no new record then: what to do, and New (docs/adr/0017). */
+.empty-record {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--muted-foreground);
+}
+
+.list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.list-heading .section-header {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.list-search {
+    width: 190px;
+}
+
+.list-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.list-filter-row .list-search-by {
+    flex: 0 0 120px;
+}
+
+.list-filter-row .list-search {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+}
+
+.drop-down-items {
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    min-width: 220px;
+}
+
+.drop-down-items .e-btn {
+    justify-content: flex-start;
+    text-align: left;
+}
+
+/* ---- The folder tree. ---- */
+.folder-tree {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: var(--list-background);
+    border: 1px solid var(--card-border);
+    border-radius: 4px;
+    padding: 4px 0;
+    outline: none;
+    user-select: none;
+}
+
+.folder-tree:focus-visible {
+    border-color: var(--color-sf-primary);
+}
+
+.tree-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding-right: 8px;
+    cursor: default;
+    white-space: nowrap;
+}
+
+.tree-row:hover {
+    background: var(--page-background);
+}
+
+.tree-row.selected {
+    background: var(--accent-soft);
+}
+
+.folder-tree:focus .tree-row.selected {
+    background: var(--accent-row);
+}
+
+.tree-row.drop-target {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+/* A row that can be dragged (app.js's watchTreeDrag) isn't text to select: a press moved on it drags it. */
+.tree-row[data-drag] {
+    user-select: none;
+}
+
+.folder-tree.dragging-rows,
+.folder-tree.dragging-rows .tree-row {
+    cursor: grabbing;
+}
+
+/* What follows the pointer while a list's rows are dragged (app.js's watchTreeDrag), as File Explorer's does: a
+   see-through copy of the row pressed, how many go with it, and where they'd go. It never takes the pointer. */
+.tree-drag-ghost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 10000;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.tree-drag-ghost-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 280px;
+    padding: 4px 10px;
+    background: var(--color-sf-primary-light);
+    border: 1px solid var(--color-sf-primary);
+    border-radius: 4px;
+    color: var(--heading-foreground);
+    font-size: 13px;
+    opacity: 0.75;
+    box-shadow: 0 2px 6px rgba(76, 79, 105, 0.25);
+    white-space: nowrap;
+}
+
+.tree-drag-ghost-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* How many rows go with it, on its corner, as File Explorer's count. */
+.tree-drag-ghost-count {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: var(--color-sf-primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+}
+
+.tree-drag-ghost-caption {
+    padding: 2px 8px;
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 3px;
+    color: var(--accent-foreground);
+    font-size: 12px;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(76, 79, 105, 0.2);
+}
+
+/* The rows being dragged, and the rows cut (Products' Cut, Ctrl+X) until they're pasted, faded as in File Explorer. */
+.tree-row.dragging > *,
+.tree-row.cut > * {
+    opacity: 0.5;
+}
+
+.tree-row.top-level .tree-title {
+    font-weight: 600;
+}
+
+.tree-expander {
+    width: 14px;
+    font-size: 10px;
+    color: var(--muted-foreground);
+    flex: none;
+}
+
+.tree-glyph {
+    font-size: 13px;
+    color: var(--muted-foreground);
+}
+
+.tree-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tree-count {
+    color: var(--muted-foreground);
+}
+
+/* What a row adds after its title, at the row's far end: a group's use-by hours. */
+.tree-note {
+    margin-left: auto;
+    padding-left: 8px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* A row's name typed in place (TreeNameBox): the box takes the rest of the row, inside its height, so the row doesn't jump. */
+.tree-name-box {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+}
+
+.tree-name-box .e-input-group.tree-name-field {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    min-height: 24px;
+    margin: 0;
+}
+
+.tree-name-box .e-input-group.tree-name-field input.e-input {
+    height: 22px;
+    min-height: 22px;
+    padding: 0 4px;
+}
+
+.tree-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 200px;
+}
+
+.glyph.tree-menu-glyph {
+    width: 16px;
+    font-size: 14px;
+}
+
+.tree-menu-text {
+    flex: 1;
+}
+
+.tree-menu-gesture {
+    color: var(--muted-foreground);
+    margin-left: 24px;
+}
+
+.move-notice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 4px 4px 4px 10px;
+    border-radius: 6px;
+    background: var(--info-background);
+}
+
+.move-notice-text {
+    flex: 1;
+    color: var(--info-foreground);
+}
+
+/* ---- A record's header card: its title and commands, its figure tiles, then its fields row. ---- */
+.header-card {
+    padding: 12px;
+    flex: none;
+}
+
+.header-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+/* No title (each record's tab shows its name): the buttons keep to the right, after Products' badges, and where the row
+   is too narrow for them all, the last ones wrap to a line of their own, rather than push the page wider than the window. */
+.header-title-row > .button-row {
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.section-divider {
+    height: 1px;
+    margin: 12px 0;
+    background: var(--card-border);
+}
+
+.figure-tiles {
+    display: flex;
+    gap: 8px;
+}
+
+.figure-tile {
+    flex: 1;
+    min-width: 0;
+    border-radius: 6px;
+    text-align: center;
+    padding: 8px 6px;
+}
+
+.figure-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.figure-value {
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tile-rosewater { background: var(--tile-rosewater); }
+
+.tile-flamingo { background: var(--tile-flamingo); }
+
+.tile-pink { background: var(--tile-pink); }
+
+.tile-mauve { background: var(--tile-mauve); }
+
+.tile-peach { background: var(--tile-peach); }
+
+.tile-yellow { background: var(--tile-yellow); }
+
+.tile-green { background: var(--tile-green); }
+
+.tile-teal { background: var(--tile-teal); }
+
+.tile-sky { background: var(--tile-sky); }
+
+.header-fields {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.header-fields .form-label {
+    margin-left: 8px;
+    white-space: nowrap;
+}
+
+.header-fields .form-label:first-child {
+    margin-left: 0;
+}
+
+.header-fields > .field,
+.header-fields > .e-control-wrapper {
+    flex: 1;
+    min-width: 0;
+}
+
+.header-fields > .field-wide {
+    flex: 1.5;
+}
+
+.header-fields > .field-roomy {
+    flex: 1.25;
+}
+
+.header-fields > .field-narrow {
+    flex: 0 0 90px;
+}
+
+/* A product's Extra Info tab: each field's label beside it, the fields as wide as the tab allows. */
+.extra-info {
+    padding: 4px 8px;
+}
+
+.extra-info-fields {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 720px);
+    align-items: start;
+    gap: 10px 12px;
+    margin-top: 8px;
+}
+
+/* Each label level with its box's first line. */
+.extra-info-fields > .form-label {
+    padding-top: 6px;
+}
+
+/* ---- The details tabs, their strip along the bottom, in a card of their own. ---- */
+.tabs-card {
+    flex: 1;
+    min-height: 0;
+    padding: 4px;
+    display: flex;
+}
+
+.tabs-card .details-tabs {
+    flex: 1;
+    min-width: 0;
+}
+
+.details-tabs .e-content {
+    overflow: auto;
+}
+
+.details-pending {
+    pointer-events: none;
+}
+
+.details-pending .e-content {
+    opacity: 0.6;
+}
+
+.tab-card {
+    padding: 12px;
+}
+
+.tab-card-fill {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.narrow-card {
+    max-width: 640px;
+}
+
+.tab-columns {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 4px;
+}
+
+/* ---- Fields: inputs that fill their place, numbers right-aligned. ---- */
+.field {
+    width: 100%;
+    min-width: 0;
+}
+
+/* The ring round a box that has the cursor, Tailwind's: its border in the accent, and a 1px ring of it outside, which
+   takes no room. The theme draws it on a wrapper with e-input-focus, which only Syncfusion's own components give theirs
+   (the pickers); the app's text and number boxes are plain inputs in the same wrapper, so they ask for it by where the
+   cursor is. Not on a box that can't be typed into. */
+.e-input-group.field:not(.read-only-field):focus-within,
+.e-input-group.e-control-wrapper.field:not(.read-only-field):focus-within {
+    border-color: var(--color-sf-primary);
+    box-shadow: 0 0 0 1px var(--color-sf-primary);
+}
+
+.number-field input {
+    text-align: right;
+}
+
+.read-only-field input,
+.e-input-group.read-only-field {
+    background: var(--page-background);
+    color: var(--muted-foreground);
+}
+
+.field-suffix {
+    padding: 0 8px;
+    color: var(--muted-foreground);
+    align-self: center;
+}
+
+.field-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.field-label {
+    color: var(--muted-foreground);
+}
+
+.field-stack-button {
+    justify-content: flex-end;
+}
+
+.buffer-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 160px));
+    gap: 12px;
+    margin-top: 12px;
+    align-items: end;
+}
+
+.align-right {
+    justify-content: flex-end;
+}
+
+.info-text {
+    margin-top: 12px;
+    color: var(--info-foreground);
+}
+
+.warning-text {
+    color: var(--warning-foreground);
+}
+
+.empty-state {
+    color: var(--muted-foreground);
+    text-align: center;
+    padding: 24px;
+}
+
+.pick-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 12px;
+    width: 100%;
+}
+
+.pick-columns .number {
+    text-align: right;
+}
+
+/* ---- Line tables: cells typed straight into, grid lines both ways. ---- */
+.line-grid {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--list-background);
+    table-layout: fixed;
+}
+
+/* The row is given the height, not its cells: a cell's height leaves out the grid lines, which then add to the row. */
+.line-grid tr {
+    height: var(--control-height);
+}
+
+.line-grid th,
+.line-grid td {
+    border: 1px solid var(--card-border);
+    padding: 0;
+}
+
+.line-grid th {
+    padding: 0 8px;
+    font-weight: 600;
+    text-align: left;
+    background: var(--card-background);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.line-grid th.col-number {
+    text-align: right;
+}
+
+.line-grid th.col-number,
+.line-grid th.col-unit {
+    width: 124px;
+}
+
+/* A heading too long for a number column's width. */
+.line-grid th.col-wide {
+    width: 176px;
+}
+
+/* 24px drawn, borders in: no padding, as a heading cell's 8px each side would widen it. */
+.line-grid .row-header {
+    box-sizing: border-box;
+    width: 24px;
+    padding: 0;
+    text-align: center;
+    color: var(--muted-foreground);
+    font-size: 10px;
+    background: var(--card-background);
+}
+
+/* Its glyph a block, which the cell centres: inline, it sat on the line of the cell's text, 1.2px above the middle. */
+.line-grid .row-header .glyph {
+    display: block;
+}
+
+/* A line's row header drags it into order (app.js's watchLineDrag): by the pointer, so pressing it selects no text and a
+   touch drags rather than scrolls. */
+.line-grid td.row-header[data-drag] {
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.line-grid.dragging-lines,
+.line-grid.dragging-lines td.row-header[data-drag] {
+    cursor: grabbing;
+    user-select: none;
+}
+
+.line-grid .drag-handle {
+    visibility: hidden;
+}
+
+.line-grid tr:hover .drag-handle {
+    visibility: visible;
+}
+
+/* The line picked, or in a table only to read the one with the cursor: clicked, or moved to with the Vim keys. Where several can
+   be picked, the one with the cursor needn't be, and only has a line round it. */
+.line-grid tr.selected td,
+.line-grid:not(.picks-several) tr:focus td {
+    background: var(--accent-soft);
+}
+
+.line-grid tr:focus {
+    outline: 0;
+}
+
+.line-grid.picks-several tr:focus {
+    outline: 1px solid var(--color-sf-primary);
+    outline-offset: -1px;
+}
+
+.line-grid.picks-several tbody tr {
+    cursor: default;
+}
+
+/* A row above the lines (LineGrid's Leading): what's done, its cells as text on the list's background, padded as a line's
+   field is. */
+.line-grid tr.line-fixed > td:not(.row-header) {
+    padding: 0 8px;
+    background: var(--list-background);
+}
+
+/* Where the line dragged would go: a bar along the top of the line it's over when it goes up, the bottom when it goes
+   down. Inset shadows, so the rows don't move as the bar does. */
+.line-grid tr.drop-above td {
+    box-shadow: inset 0 2px 0 var(--color-sf-primary);
+}
+
+.line-grid tr.drop-below td {
+    box-shadow: inset 0 -2px 0 var(--color-sf-primary);
+}
+
+.line-grid tr.dragging-line td {
+    opacity: 0.5;
+}
+
+.line-grid tr.add-row td {
+    background: #fafbfc;
+}
+
+.line-grid .cell-number,
+.line-grid .cell-text {
+    padding: 0 8px;
+}
+
+.line-grid th.figure {
+    text-align: right;
+}
+
+/* A heading that sorts (LineGrid's Columns, while it takes no typing): the whole of it is the button, in the heading's own
+   look, with an arrow once the lines are in its order. */
+.line-grid .sort-heading {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.line-grid .sort-heading:hover {
+    color: var(--accent-foreground);
+}
+
+.line-grid .sort-arrow {
+    margin-left: 2px;
+}
+
+/* Its funnel, in a column that filters: at the heading's end, and filled while the column leaves lines out. */
+.line-grid th.filters {
+    position: relative;
+    padding-right: 26px;
+}
+
+.line-grid .filter-heading {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 12px;
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+.line-grid .filter-heading:hover,
+.line-grid .filter-heading.filtered {
+    color: var(--accent-foreground);
+}
+
+.line-grid .filter-heading.open {
+    anchor-name: --line-filter;
+}
+
+/* The funnel's list (LineFilter), a popover of the browser's over the page: under the funnel, no higher than the room
+   there, and to its left where the window ends. Its ticks are drawn with Syncfusion's classes, a line each. */
+.line-filter {
+    position-anchor: --line-filter;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-inline;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+    width: 260px;
+    max-height: min(420px, 100% - 8px);
+    padding: 8px;
+    border: 1px solid var(--card-border);
+    background: var(--list-background);
+    color: inherit;
+    box-shadow: 0 4px 12px rgba(76, 79, 105, 0.18);
+}
+
+/* The list of a table's columns (LineColumnsList): under the button that opened it, from that button's right side. */
+.line-columns {
+    position-anchor: auto;
+    position-area: bottom span-left;
+    outline: 0;
+}
+
+.line-filter:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.line-filter > .e-input-group {
+    flex: none;
+}
+
+.line-filter-values {
+    min-height: 0;
+    overflow: auto;
+}
+
+.line-filter .e-checkbox-wrapper {
+    display: block;
+    border: 0;
+}
+
+.line-filter .e-checkbox-wrapper label {
+    display: flex;
+    align-items: center;
+    height: var(--control-height);
+}
+
+.line-filter .e-checkbox-wrapper:hover {
+    background: var(--accent-soft);
+}
+
+.line-filter .e-checkbox-wrapper .e-frame {
+    flex: none;
+    margin: 0 4px;
+}
+
+.line-filter .e-checkbox-wrapper .e-frame + .e-label {
+    margin: 0 4px;
+    line-height: var(--control-height);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.line-filter-note {
+    margin: 0;
+    padding: 0 4px;
+    line-height: var(--control-height);
+    color: var(--muted-foreground);
+}
+
+/* A table with empty rows down to the foot of its box, however tall (LineGrid's Fills): its last row takes the height the
+   rows above leave, ruled a line a row, its cells' own borders carrying the columns down. With more rows than the box holds
+   it's squeezed to nothing, and the box scrolls. An app whose rows are of another height says so in --line-row. */
+.line-grid.fills,
+.line-grid.fills tr.fill-row {
+    height: 100%;
+}
+
+.line-grid tr.fill-row td {
+    background: linear-gradient(to bottom, transparent calc(var(--line-row, var(--control-height)) - 1px), var(--card-border) 0) 0 0 / 100% var(--line-row, var(--control-height)), #fafbfc;
+}
+
+/* A table that draws only the rows in view (LineGrid's RowHeight) goes by every row being as high as the next, so a cell
+   keeps to one line: what's too long for it ends in an ellipsis. */
+.line-grid.rows-in-view td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.line-grid .cell-number {
+    text-align: right;
+}
+
+.line-grid .cell-field.e-input-group,
+.line-grid .cell-field.e-control-wrapper {
+    border: none !important;
+    border-radius: 0;
+    background: transparent;
+    height: calc(var(--control-height) - 1px);
+}
+
+.line-grid .cell-field input {
+    padding: 0 8px;
+}
+
+/* ---- Usage Example and Dependents. ---- */
+.example-result {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--tile-yellow);
+    text-align: center;
+}
+
+.example-title {
+    font-weight: 600;
+}
+
+.example-total {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 4px 0;
+}
+
+.example-breakdown {
+    margin-top: 12px;
+}
+
+.breakdown-heading {
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.breakdown-line {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.breakdown-total span:last-child {
+    font-weight: 600;
+}
+
+.dependent-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 124px);
+    gap: 8px;
+}
+
+.dependent-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 6px;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: var(--list-background);
+    color: var(--heading-foreground);
+    font: inherit;
+    cursor: pointer;
+}
+
+.dependent-tile:hover {
+    border-color: var(--color-sf-primary);
+    background: var(--accent-soft);
+}
+
+.dependent-name {
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.prompt-message {
+    margin-top: 0;
+    color: var(--muted-foreground);
+}
+
+/* An untouched add row shows nothing worked out: its figures are the draft's zeros. */
+.line-grid tr.add-row .cell-number,
+.line-grid tr.add-row .number-field input:not(:focus) {
+    color: transparent;
+}
+
+.dependent-tiles + .caption {
+    margin-top: 8px;
+}
+
+.buffer-row + .caption { margin-top: 6px; }
+
+/* ---- Recipe and packaging line tables. ---- */
+.line-grid th.col-check,
+.line-grid td.cell-check {
+    width: 34px;
+    text-align: center;
+}
+
+/* A recipe's number columns are as wide as their numbers (99,999.99 grams, 999.9999 a gram, a cost of 99,999.99) and
+   the percentage's as its longer heading, Absolute %, so the ingredient's name has the rest: in Products the table
+   shares its row with the piece's size, and at the old widths a narrow window left the name no room at all. */
+.line-grid th.col-grams {
+    width: 68px;
+}
+
+.line-grid th.col-percent {
+    width: 76px;
+}
+
+.line-grid th.col-cost-per-gram {
+    width: 60px;
+}
+
+.line-grid th.col-line-cost {
+    width: 64px;
+}
+
+.line-grid th.col-qty {
+    width: 110px;
+}
+
+.line-grid th.col-pack-unit {
+    width: 90px;
+}
+
+/* Purchase Cost Setup's prices: each figure as wide as its heading or its widest value, whichever is wider (a pack's name
+   like "kilogram" with its picker's arrow, "kg" with the arrow, Purchase Price's heading over 99,999.99), each heading
+   with a few pixels to spare, as one a pixel short ends in an ellipsis; Brand takes the rest. A width here
+   is the content's: a heading's 16px of padding and its grid line come on top. The table is never narrower than the
+   figures with the brand at 150px; a narrower card scrolls it sideways rather than squeezing the brand. */
+.brand-prices {
+    overflow-x: auto;
+}
+
+.brand-prices .line-grid {
+    min-width: 700px;
+}
+
+.brand-prices .line-grid th.col-pack {
+    width: 87px;
+}
+
+.brand-prices .line-grid th.col-contents {
+    width: 61px;
+}
+
+.brand-prices .line-grid th.col-contents-unit {
+    width: 51px;
+}
+
+.brand-prices .line-grid th.col-purchase-price {
+    width: 97px;
+}
+
+.brand-prices .line-grid th.col-unit-price {
+    width: 67px;
+}
+
+.brand-prices .line-grid th.col-buffer {
+    width: 60px;
+}
+
+/* The pickers' boxes keep 4px, not 12, before their arrow: in a column this narrow those 8px are a unit's "kg". */
+.brand-prices .line-grid .cell-field.e-ddl input.e-input {
+    padding-right: 4px;
+}
+
+.pick-columns-4 {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
+.lines-footer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.lines-footer .caption {
+    margin: 0;
+}
+
+/* The tabs fill their card, and each tab's content scrolls inside it, so the strip stays put. This is all that sizes
+   them: an SfTab given a Height of its own can fail as it starts (docs/plan/maui-app.md, "How it's built"). */
+.details-tabs.e-tab {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.details-tabs.e-tab > .e-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.details-tabs.e-tab > .e-content > .e-item.e-active {
+    height: 100%;
+}
+
+.details-tabs.e-tab > .e-tab-header {
+    flex: none;
+}
+
+/* The tabs at a form's foot (a raw material's, an item's), about as tall as the open records' at its top: the 44px of a strip
+   above its content took the room from what's on them. */
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom,
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-items,
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item:not(.e-separator) {
+    height: 28px;
+    min-height: 28px;
+}
+
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item .e-tab-wrap,
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item .e-text-wrap,
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item.e-active .e-text-wrap,
+.details-tabs.e-tab.e-focused .e-tab-header.e-horizontal-bottom .e-toolbar-item .e-tab-wrap:focus .e-text-wrap {
+    height: 28px;
+}
+
+/* The arrows it scrolls by when its tabs don't fit the form. */
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-scroll-nav {
+    height: 28px;
+    min-height: 28px;
+}
+
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-scroll-nav .e-nav-arrow {
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+}
+
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-scroll-nav .e-nav-arrow::before {
+    line-height: 28px;
+}
+
+/* Purchase Cost Setup: Basis beside Remove, under the brand table; and the target buffer under the buffer, while
+   prices have moved it away. Basis keeps one width, enough for a brand's name, as the card widens or narrows: the
+   picker sets its own width in its style attribute (100%), which would stretch it across the row. */
+.cost-from-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cost-from-row .cost-from-picker {
+    width: 240px !important;
+    flex: none;
+}
+
+.cost-from-row .remove-line {
+    margin-left: auto;
+}
+
+.target-buffer-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+/* A made ingredient's Made from, as a picker or a badge with its pencil. */
+.made-from {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.made-from .made-from-picker {
+    width: 320px;
+}
+
+.add-ins-header {
+    margin-top: 16px;
+}
+
+/* Sub-Recipes' Scale, under the lines: the batch or its base, to a weight in grams. */
+.scale-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.scale-row .scale-basis {
+    width: 220px;
+}
+
+.scale-row .scale-to {
+    width: 110px;
+}
+
+/* What a material makes up of a product's material cost, under the product's name on a Dependents tile. */
+.dependent-share {
+    font-size: 12px;
+    color: var(--muted-foreground);
+}
+
+.report-tabs.e-tab > .e-tab-header {
+    order: -1;
+}
+
+.report-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.report-heading .button-row {
+    align-items: center;
+}

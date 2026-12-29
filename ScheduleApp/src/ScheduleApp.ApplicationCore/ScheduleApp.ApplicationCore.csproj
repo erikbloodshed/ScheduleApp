@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The rules (static *Rules), the repository interfaces and the validators (docs/adr/0010). No I/O. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Core\Tinapayan.Shared.Core.csproj" />
+    <ProjectReference Include="..\ScheduleApp.Domain\ScheduleApp.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,77 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The MAUI app's screens (ScheduleApp.Components): the DI wiring, the page's list of Syncfusion scripts and its
+       Syncfusion theme, the Vim keys' C#, and the shared components rendered with bUnit, with no database, no web view and
+       no MAUI. -->
+
+  <ItemGroup>
+    <PackageReference Include="bunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ScheduleApp.Components\ScheduleApp.Components.csproj" />
+    <!-- The architecture tests read every layer's assembly (Architecture/Codebase), Infrastructure's among them, which the
+         app itself never references (docs/adr/0010). -->
+    <ProjectReference Include="..\..\src\ScheduleApp.Infrastructure\ScheduleApp.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!-- The architecture tests that read IL (DecimalNumbersTests) read the app and ScheduleApp Server too, from the assemblies
+       their builds make, without loading them (ExternalAssemblies): built first, but not referenced. The app's is Windows
+       only, which this project's net11.0 can't reference, so its framework isn't negotiated. -->
+  <!-- With UseBuiltApp=true the app's assembly is read as its last build left it, and the app isn't built: its WinUI XAML
+       compiler runs on every build, changed or not, about 10 s of the 13 a build of this project took with nothing
+       changed (2026-11-23). scripts/Test-Changed.ps1 sets it only when that file is newer than every file of the app's
+       own; everything else (dotnet test, CI) builds the app. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ScheduleApp.Maui\ScheduleApp.Maui.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" OutputItemType="ReadAssembly"
+                      Condition="'$(UseBuiltApp)' != 'true'" />
+    <ReadAssembly Include="..\..\src\ScheduleApp.Maui\bin\$(Configuration)\$(WindowsTargetFramework)\win-x64\ScheduleApp.Maui.dll"
+                  Condition="'$(UseBuiltApp)' == 'true'" />
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Windows\Tinapayan.Shared.Windows.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" OutputItemType="ReadAssembly"
+                      Condition="'$(UseBuiltApp)' != 'true'" />
+    <ReadAssembly Include="..\..\..\Shared\src\Tinapayan.Shared.Windows\bin\$(Configuration)\$(WindowsTargetFramework)\Tinapayan.Shared.Windows.dll"
+                  Condition="'$(UseBuiltApp)' == 'true'" />
+    <ProjectReference Include="..\..\src\ScheduleApp.Server\ScheduleApp.Server.csproj" ReferenceOutputAssembly="false" OutputItemType="ReadAssembly" />
+  </ItemGroup>
+
+  <Target Name="NameReadAssemblies" AfterTargets="ResolveProjectReferences" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>ReadAssembly:%(ReadAssembly.Filename)</_Parameter1>
+        <_Parameter2>%(ReadAssembly.FullPath)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <!-- SyncfusionScriptsTests: the page's list of the Syncfusion components whose scripts it loads, and Syncfusion's
+         loader, from the package at SyncfusionVersion, that it's checked against. -->
+    <Content Include="..\..\src\ScheduleApp.Components\wwwroot\syncfusion.js" Link="syncfusion.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="$(NuGetPackageRoot)syncfusion.blazor.core\$(SyncfusionVersion)\staticwebassets\scripts\syncfusion-blazor-base.min.js"
+             Link="syncfusion-blazor-base.min.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- PageThemeTests: the page's Syncfusion theme, as the screens' build makes it, and the list of what it's made of. -->
+    <Content Include="..\..\src\ScheduleApp.Components\$(IntermediateOutputPath)syncfusion\syncfusion.css" Link="syncfusion.css">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\src\ScheduleApp.Components\$(IntermediateOutputPath)syncfusion\made-of.txt" Link="syncfusion-made-of.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\Shared\testing\Components\*.cs" LinkBase="Testing" />
+    <Compile Include="..\..\..\Shared\testing\Theme\*.cs" LinkBase="Testing" />
+    <Compile Include="..\..\..\Shared\testing\Screens\InMemoryViewStateStore.cs" Link="Testing\InMemoryViewStateStore.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Bunit" />
+    <!-- bUnit still has a TestContext of its own (obsolete since 2.0): TUnit's is the one meant here. -->
+    <Using Include="TUnit.Core.TestContext" Alias="TestContext" />
+  </ItemGroup>
+
+</Project>

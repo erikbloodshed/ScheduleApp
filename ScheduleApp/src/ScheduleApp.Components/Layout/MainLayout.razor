@@ -1,0 +1,201 @@
+@inherits LayoutComponentBase
+@using ScheduleApp.Components.Pages.Payroll
+@implements IAsyncDisposable
+@inject AppStatus Status
+@inject AppLock Lock
+@inject IAppWindow Window
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject Serilog.ILogger Logger
+@inject SettingsSections Settings
+@inject Confirmations Confirmations
+@inject Prompts Prompts
+@inject IServerLink Server
+@inject PayslipPreview Payslips
+@inject SignInState SignIn
+
+@{
+    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    _redraws.Drawn();
+}
+@* The page's tooltips, each element's data-title (a dialog has its own: Tooltips). *@
+<Tooltips>
+<div class="app-shell">
+    @* The window's title bar, which the page draws: the window has none of Windows' own. Locked, it keeps only what moves,
+       sizes and closes the window. *@
+    <TitleBar Locked="_locked" />
+
+    @if (!_locked && Status.DatabaseWarning is { } warning)
+    {
+        <div class="app-banner" role="alert">
+            <Icon Of="AppIcon.Warning" />
+            <span>@warning</span>
+        </div>
+    }
+    @if (!_locked)
+    {
+        <BackupBanners />
+    }
+    @if (_signedIn && !_locked)
+    {
+        @* What it holds stays as the window locks: the tabs are WorkspaceState's. *@
+        <WorkspaceBar TabsInert="@(Settings.Showing is not null)" />
+    }
+    <div class="app-body">
+        @* The window opens locked (AppLock), and nothing of the screens is drawn, or loaded, until the password is given.
+           Locked again after that, by the title bar's Lock or the auto-lock, the screens stay as they were, unsaved edits
+           and all, but take no click or focus (inert) and are covered by the sign-in panel. *@
+        @if (_signedIn)
+        {
+            @* Dialogs any screen may open. Before the screen, as the Vim command line's :w is for the last one made. *@
+            <PunchDayDialog />
+            <ManualEntryDialog />
+            <PayrollRunDialog />
+
+            <div class="app-screen" inert="@_locked">
+                @* Out of reach while Settings is open over it, of the keys as well as the mouse. *@
+                <main class="app-page" inert="@(Settings.Showing is not null)">
+                    @* A screen that fails gives way to a panel saying so, rather than taking the window's page with it. *@
+                    <ScreenErrorBoundary>
+                        @Body
+                    </ScreenErrorBoundary>
+                </main>
+
+                <SettingsDialog />
+            </div>
+
+            @if (!_locked)
+            {
+                @* Over the screen, from the row's button; it goes as the window locks. *@
+                <MainMenu />
+            }
+        }
+        @if (_locked)
+        {
+            <SignInScreen />
+        }
+    </div>
+</div>
+
+<PayslipDialog />
+<NoticeHost />
+<ConfirmationHost />
+<PromptHost />
+</Tooltips>
+
+@code {
+    // How often the page tells AppLock of a key or click: often enough that a minute's auto-lock never comes early.
+    private const int ActivityEveryMs = 10_000;
+
+    private readonly CancellationTokenSource _stopping = new();
+    private RedrawGate _redraws = null!;
+    private IDisposable? _navigationGuard;
+    private DotNetObjectReference<MainLayout>? _self;
+    private IJSObjectReference? _activity;
+    private bool _disposed;
+    private bool _locked;
+    private bool _signedIn;
+
+    protected override void OnInitialized()
+    {
+        _redraws = new RedrawGate(InvokeAsync, StateHasChanged);
+        (_locked, _signedIn) = (Lock.IsLocked, Lock.HasSignedIn);
+        Status.Restored += OnRestored;
+        Status.Changed += OnStatusChanged;
+        Settings.Changed += OnStatusChanged;
+        Lock.Changed += OnLockChanged;
+        Server.SessionEnded += OnSessionEnded;
+        SignIn.SwitchedUser += OnSwitchedUser;
+
+        // No move to another address while locked: Back, Forward, a mouse's back button, a link.
+        _navigationGuard = Navigation.RegisterLocationChangingHandler(context =>
+        {
+            if (Lock.IsLocked)
+            {
+                context.PreventNavigation();
+            }
+
+            return ValueTask.CompletedTask;
+        });
+
+        WatchIdleAsync(_stopping.Token).Forget(Logger);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _activity = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchActivity", _self, ActivityEveryMs)
+                .KeepUnlessGoneAsync(() => _disposed);
+        }
+    }
+
+    /// <summary>A key, click, scroll or mouse move in the window: the auto-lock's idle time starts again.</summary>
+    [JSInvokable]
+    public void NoteActivity() => Lock.NoteActivity();
+
+    // Locks the window once it's been idle for the auto-lock's minutes, checked every half minute while the page is up.
+    private async Task WatchIdleAsync(CancellationToken stopping)
+    {
+        using var timer = new PeriodicTimer(AppLock.CheckIdleEvery);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stopping))
+            {
+                Lock.CheckIdle();
+            }
+        }
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+        {
+            // The page has gone.
+        }
+    }
+
+    // On whichever thread locked or unlocked: drawn with the state it's in by then. The Print dialog and Windows' print
+    // dialog go as the window locks, as they would otherwise stay up over the sign-in panel, showing the payslips. So does a
+    // question or a name being asked for, answered as closing it answers it: its dialog would stay over the panel too, its
+    // Yes there to be clicked without the password. One asked while it's locked (the window closing) comes after, and shows.
+    private void OnLockChanged() => InvokeAsync(() =>
+    {
+        (_locked, _signedIn) = (Lock.IsLocked, Lock.HasSignedIn);
+        if (_locked)
+        {
+            Window.ClosePrintDialog();
+            Payslips.Close();
+            Confirmations.Dismiss();
+            Prompts.Answer(null);
+        }
+
+        _redraws.Request();
+    }).Forget(Logger);
+
+    private void OnStatusChanged() => InvokeAsync(StateHasChanged).Forget(Logger);
+
+    // ScheduleApp Server ended the sign-in (its time was up, or an administrator ended it): the window locks over the work, and
+    // the same user's password, or another user, opens it again (docs/adr/0004).
+    private void OnSessionEnded() => Lock.Lock();
+
+    // Another user signed in over the locked window: every screen is built afresh for them.
+    private void OnSwitchedUser() => InvokeAsync(() => Navigation.NavigateTo("", forceLoad: true)).Forget(Logger);
+
+    // A restore replaced what every screen holds: load the window's page again, which builds every screen afresh. From the
+    // first screen: Settings was open over another one, whose address may name a record the restored data doesn't have.
+    private void OnRestored() => InvokeAsync(() => Navigation.NavigateTo("", forceLoad: true)).Forget(Logger);
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await _stopping.CancelAsync();
+        _stopping.Dispose();
+        Status.Restored -= OnRestored;
+        Status.Changed -= OnStatusChanged;
+        Settings.Changed -= OnStatusChanged;
+        Lock.Changed -= OnLockChanged;
+        Server.SessionEnded -= OnSessionEnded;
+        SignIn.SwitchedUser -= OnSwitchedUser;
+        _navigationGuard?.Dispose();
+        await _activity.StopAsync();
+        _self?.Dispose();
+    }
+}

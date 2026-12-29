@@ -1,0 +1,31 @@
+@* The list of a LineGrid's columns (its ColumnsList), each with a tick that shows or hides it in the table at once. All, on top,
+   shows every one, or hides every one, to tick the few that are wanted. A popover of the browser's own, as a column's filter is
+   (LineFilter), but a button on the page opens and closes it, by its id (ActionButton's Opens), with no word to C#: so it's on
+   the page from the start, and the browser puts it under that button (base.css) and the cursor in it (autofocus). *@
+<div id="@ID" popover="auto" class="line-filter line-columns open-list" role="dialog" aria-label="Columns" tabindex="-1" autofocus>
+    <div class="line-filter-values">
+        <LineTick Label="All" IsTicked="Hidden.Count == 0" Toggled="ToggleAllAsync" />
+        @foreach (var column in Columns)
+        {
+            <LineTick @key="column.Key" Label="@column.Title" IsTicked="!Hidden.Contains(column.Key)" Toggled="() => ToggleAsync(column.Key)" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string ID { get; set; } = null!;
+
+    /// <summary>The columns that can be hidden, left to right.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<ILineColumn> Columns { get; set; } = null!;
+
+    /// <summary>The keys of those that are.</summary>
+    [Parameter, EditorRequired] public IReadOnlySet<string> Hidden { get; set; } = null!;
+
+    [Parameter] public EventCallback<IReadOnlySet<string>> HiddenChanged { get; set; }
+
+    private Task ToggleAllAsync() => HideAsync(Hidden.Count > 0 ? [] : Columns.Select(c => c.Key));
+
+    private Task ToggleAsync(string column) => HideAsync(Hidden.Contains(column) ? Hidden.Where(c => c != column) : Hidden.Append(column));
+
+    private Task HideAsync(IEnumerable<string> columns) => HiddenChanged.InvokeAsync(columns.ToHashSet());
+}

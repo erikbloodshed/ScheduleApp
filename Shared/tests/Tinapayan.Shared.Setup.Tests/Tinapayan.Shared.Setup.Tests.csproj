@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The apps' setup (docs/adr/0003-one-setup.md), tried on an app made up for it (TestApps): its rules, what it asks and
+       plans, and its transaction on real folders, files and registry, with only what needs an administrator and changes
+       the PC faked (testing/Setup). What's checked against an app's own rules, or its database, is in that app's Setup.Tests. -->
+  <ItemGroup>
+    <Compile Include="..\..\testing\Setup\*.cs" LinkBase="Setup" />
+    <PackageReference Include="CsCheck" />
+    <ProjectReference Include="..\..\src\Tinapayan.Shared.Setup.Terminal\Tinapayan.Shared.Setup.Terminal.csproj" />
+    <ProjectReference Include="..\..\src\Tinapayan.Shared.Setup.All\Tinapayan.Shared.Setup.All.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The rules and interfaces the shop's apps share (docs/adr/0001-shared-core.md): no packages, and nothing of an app's. -->
+
+</Project>

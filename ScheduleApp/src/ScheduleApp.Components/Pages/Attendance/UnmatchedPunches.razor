@@ -1,0 +1,46 @@
+@page "/attendance/unmatched"
+@inherits ScreenBase<AttendanceState>
+@implements IReloadsOnChanges
+
+<PageTitle>Unmatched Punches · ScheduleApp</PageTitle>
+
+@* The punches of the period no scheduled day used: a day without a schedule, a second tap, or an ID that's nobody's. *@
+<div class="card-wrap">
+    <StaffList ID="unmatched-staff" Staff="State!.Staff" MayPickNone="true" />
+    <section class="card table-screen">
+        <div class="report-heading">
+            <h2 class="section-header">Unmatched Punches</h2>
+            <PeriodPicker ID="unmatched" Period="State!.Period" />
+        </div>
+        <ReportTable TRow="UnmatchedPunch" Rows="State.Unmatched" Columns="Columns" RowHeight="SheetRow.Height" Key="Attendance.Unmatched.1" CssClass="punch-table" />
+    </section>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<LineColumn<UnmatchedPunch>> Columns =
+    [
+        new("ID", p => p.Row.Punch.EmployeeId) { CssClass = "col-id", IsNumber = true },
+        new("Name", p => p.Row.Employee),
+        new("Department", p => p.Row.Department) { Filters = true },
+        new("When", p => p.Row.Punch.Timestamp) { CssClass = "col-when", Format = "ddd, MMM d, yyyy h:mm tt" },
+        new("Type", p => p.Row.TypeText) { CssClass = "col-type", Filters = true },
+        new("Source", p => p.Row.SourceText) { CssClass = "col-type", Filters = true },
+        new("Why", p => p.IsNearSchedule ? "Near a scheduled day, not used" : "No schedule") { Filters = true },
+    ];
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Punches, ChangeArea.Schedule, ChangeArea.Employees, ChangeArea.Settings];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        State!.IsOnShow = true;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        State!.IsOnShow = false;
+        base.Dispose(disposing);
+    }
+}

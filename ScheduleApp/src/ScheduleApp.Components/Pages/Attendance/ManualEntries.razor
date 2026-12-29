@@ -1,0 +1,72 @@
+@page "/attendance/manual-entries"
+@inherits ScreenBase<ManualEntriesState>
+@implements IReloadsOnChanges
+@inject WorkbookDialogs Workbooks
+
+<PageTitle>Manual Entries · ScheduleApp</PageTitle>
+
+@* The punches entered by hand in the period, with why and by whom. *@
+<div class="card-wrap">
+    <StaffList ID="manual-staff" Staff="State!.Staff" MayPickNone="true" />
+    <section class="card table-screen">
+        <div class="report-heading">
+            <h2 class="section-header">Manual Entries</h2>
+            <PeriodPicker ID="manual" Period="State!.Period" />
+            <div class="button-row">
+                @if (State.MayEdit)
+                {
+                    <CommandButton Command="State.AddCommand" Icon="AppIcon.Add" Label="Add" Primary="true" />
+                    <CommandButton Command="State.ImportCommand" Icon="AppIcon.Upload" Label="Import" />
+                }
+                <CommandButton Command="State.ExportCommand" Icon="AppIcon.ExportToExcel" Label="Excel" />
+            </div>
+        </div>
+        <ReportTable TRow="PunchRow" Rows="State.Rows" Columns="_columns" RowHeight="SheetRow.Height" Key="Attendance.Manual.1" CssClass="punch-table"
+                     Open="row => State!.MayEdit ? State.EditAsync(row) : Task.CompletedTask" />
+    </section>
+</div>
+
+@code {
+    private IReadOnlyList<LineColumn<PunchRow>> _columns = [];
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Punches, ChangeArea.Employees];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        State!.IsOnShow = true;
+        AddSubscription(State.ChooseWorkbook.RegisterHandler(async i => i.SetOutput(await Workbooks.ReadAsync(ManualEntryWorkbook.Read))));
+        AddSubscription(State.SaveWorkbook.RegisterHandler(async i =>
+            i.SetOutput(await Workbooks.SaveAsync($"Manual_Entries_{State.Period.From:MMddyy}", () => ManualEntryWorkbook.Build(i.Input)))));
+        _columns =
+        [
+            new("ID", p => p.Punch.EmployeeId) { CssClass = "col-id", IsNumber = true },
+            new("Name", p => p.Employee),
+            new("Department", p => p.Department) { Filters = true },
+            new("Date", p => DateOnly.FromDateTime(p.Punch.Timestamp)) { CssClass = "col-date", Format = "ddd, MMM d" },
+            new("Time", p => TimeOnly.FromDateTime(p.Punch.Timestamp)) { CssClass = "col-time", Format = "h:mm tt" },
+            new("Type", p => p.TypeText) { CssClass = "col-type", Filters = true },
+            new("Reason", p => p.Punch.Reason),
+            new("Entered By", p => p.Punch.EnteredBy) { Filters = true },
+            new(" ", _ => null)
+            {
+                Key = "Buttons", CssClass = "col-buttons", AlwaysShows = true,
+                Show = row => @<span class="cell-buttons">
+                                  @if (State!.MayEdit)
+                                  {
+                                      <button type="button" aria-label="Edit" data-title="Edit" @onclick="() => State!.EditAsync(row)"><Icon Of="AppIcon.Edit" /></button>
+                                      <button type="button" aria-label="Delete" data-title="Delete" @onclick="() => State!.DeleteAsync(row)"><Icon Of="AppIcon.Delete" /></button>
+                                  }
+                              </span>,
+            },
+        ];
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        State!.IsOnShow = false;
+        base.Dispose(disposing);
+    }
+}

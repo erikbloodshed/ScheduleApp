@@ -1,0 +1,228 @@
+@inject IJSRuntime JS
+
+@* A text box bound to a screen state's string:
+   each keystroke reaches the screen state, so whatever follows the text follows it as it's typed. Within an undo screen
+   (a cascading IUndoRecorder) the whole edit, from taking the cursor to leaving, is one undo step.
+   While the box has the cursor the server never writes its text back: keystrokes reach the server one by one, and a
+   redraw for an earlier one would otherwise overwrite those typed since, dropping them. A change from elsewhere (an
+   undo, a load) shows once it's left; while nothing has been typed into the box yet, though, it shows at once: Tab from a
+   product's Category, which picks the category as the cursor leaves it, lands the new product's code in the Code box after
+   the cursor does. The page puts that one in, as NumberField's, only if the box still holds what it was drawn with
+   (tinapayan.showUntyped), so a key on its way is never overwritten. When another record takes the form's place under the cursor
+   (IUndoRecorder.FormVersion), the box is given up: what's typed into it is no longer passed on, and a fresh box, without
+   the cursor, is drawn in its place with the record's own text. With Rows over 1 it's a box of that many lines, which
+   Enter breaks (a product's description). *@
+<span class="e-input-group field @CssClass @(Rows > 1 ? "e-multi-line-input" : "") @(ReadOnly ? "e-disabled read-only-field" : "")" data-title="@Tooltip">
+    @if (Rows > 1)
+    {
+        <textarea @key="_box" @ref="_input" id="@ID" class="e-input" rows="@Rows" value="@_text" placeholder="@Placeholder" readonly="@ReadOnly" autocomplete="off"
+                  @onfocus="OnFocus" @oninput="OnInput" @onchange="OnChange" @onblur="OnBlur" @onkeydown="OnKeyDown"></textarea>
+    }
+    else
+    {
+        <input @key="_box" @ref="_input" id="@ID" class="e-input" type="@(Password ? "password" : "text")" value="@_text" placeholder="@Placeholder" readonly="@ReadOnly" autocomplete="off"
+               @onfocus="OnFocus" @oninput="OnInput" @onchange="OnChange" @onblur="OnBlur" @onkeydown="OnKeyDown" />
+    }
+</span>
+
+@code {
+    private string _text = "";
+    private bool _focused;
+
+    // Whether the box was typed into since it took the cursor: from then on, nothing is written into it until it's left.
+    private bool _typedInto;
+    private ElementReference _input;
+
+    // A change from elsewhere while the box had the cursor, nothing typed: shown once drawn (OnAfterRenderAsync).
+    private string? _untyped;
+
+    // What the page put in the box since it took the cursor (tinapayan.showUntyped), in place of _text: _text stays as
+    // drawn, so no drawing while the box has the cursor changes its value and writes over what's typed.
+    private string? _shown;
+
+    // What the box holds, nothing typed: as drawn, or as the page last showed.
+    private string Untyped => _shown ?? _text;
+
+    // The input drawn: another takes its place when the box is given up, which is what takes the cursor out of it.
+    private int _box;
+
+    // The form the box took the cursor on, and whether it has become another record's since.
+    private int _form;
+    private bool _givenUp;
+
+    [Parameter] public string? ID { get; set; }
+
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public string? Tooltip { get; set; }
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Draws the box as a password's, its characters hidden as they're typed (the sign-in panel, Settings → Security).</summary>
+    [Parameter] public bool Password { get; set; }
+
+    [Parameter] public string? CssClass { get; set; }
+
+    /// <summary>How many lines of text the box shows; over 1 it takes a line break, as Enter makes one. One by default.</summary>
+    [Parameter] public int Rows { get; set; } = 1;
+
+    /// <summary>Raised once the box loses the cursor, after its value has landed (the Name field's check that the name is free).</summary>
+    [Parameter] public EventCallback OnLeave { get; set; }
+
+    /// <summary>Raised on Enter, after the value has landed.</summary>
+    [Parameter] public EventCallback OnEnter { get; set; }
+
+    /// <summary>Raised on every key the box gets, after Enter's OnEnter: Find's Up and Down move its pick.</summary>
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKey { get; set; }
+
+    [CascadingParameter] public IUndoRecorder? Recorder { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        IsGivenUp();
+        var text = Value ?? "";
+        if (!_focused || ReadOnly)
+        {
+            // Nothing is typed into a read-only box, whether or not it has the cursor.
+            _text = text;
+            _untyped = null;
+            _shown = null;
+        }
+        else if (!_typedInto && text != Untyped)
+        {
+            // Not drawn into the box (_text stays): the page puts it there only while nothing has been typed.
+            _untyped = text;
+        }
+    }
+
+    // Again while the value has gone on changing: one that came back to what was drawn while the page was putting in another
+    // would otherwise leave that other in the box, the drawing seeing nothing to change.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        while (_untyped is { } text)
+        {
+            _untyped = null;
+            if (!_focused || _typedInto)
+            {
+                return;
+            }
+
+            bool shown;
+            try
+            {
+                shown = await JS.InvokeAsync<bool>("tinapayan.showUntyped", _input, Untyped, text, false);
+            }
+            catch (JSException)
+            {
+                shown = false;
+            }
+
+            if (!shown || _typedInto)
+            {
+                return;
+            }
+
+            if (!_focused)
+            {
+                // Left meanwhile, and drawn as it was before: a box of its own takes the place of the one the page wrote in.
+                if ((Value ?? "") != text)
+                {
+                    _box++;
+                    StateHasChanged();
+                }
+
+                return;
+            }
+
+            _shown = text;
+            _untyped = (Value ?? "") == text ? null : (Value ?? "");
+        }
+    }
+
+    private void OnFocus()
+    {
+        _shown = null;
+        _focused = true;
+        _typedInto = false;
+        _givenUp = false;
+        _form = Recorder?.FormVersion ?? 0;
+        Recorder?.BeginUndoStep();
+    }
+
+    /// <summary>
+    /// Whether another record took the form's place while the box had the cursor. The box in the browser still holds the
+    /// record before's text, and keys typed into it may be on their way: none of it is this record's, so nothing more is
+    /// taken from the box until the cursor comes back to it. Its undo step went with the record before's history.
+    /// </summary>
+    private bool IsGivenUp()
+    {
+        if (_focused && Recorder is { } recorder && recorder.FormVersion != _form)
+        {
+            _shown = null;
+            _focused = false;
+            _givenUp = true;
+            _box++;
+            _text = Value ?? "";
+        }
+
+        return _givenUp;
+    }
+
+    // _text, which the box is drawn with, is left as it was: the box already shows what's typed.
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        _typedInto = true;
+        if (!IsGivenUp())
+        {
+            await ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");
+        }
+    }
+
+    private async Task OnChange(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString() ?? "";
+        if (IsGivenUp() || (!_typedInto && Lines(value) == Lines(Untyped)))
+        {
+            // Nothing was typed: what the box still holds mustn't be written over a change from elsewhere.
+            return;
+        }
+
+        await ValueChanged.InvokeAsync(value);
+    }
+
+    // A box of several lines gives its text back with \n, whatever it was drawn with.
+    private static string Lines(string text) => text.ReplaceLineEndings("\n");
+
+    private async Task OnBlur()
+    {
+        if (IsGivenUp())
+        {
+            return;
+        }
+
+        _shown = null;
+        _focused = false;
+        Recorder?.EndUndoStep();
+        _text = Value ?? "";
+        await OnLeave.InvokeAsync();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (IsGivenUp())
+        {
+            return;
+        }
+
+        if (e.Key == "Enter")
+        {
+            await OnEnter.InvokeAsync();
+        }
+
+        await OnKey.InvokeAsync(e);
+    }
+}

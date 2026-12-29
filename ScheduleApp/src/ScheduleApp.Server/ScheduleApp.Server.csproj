@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- ScheduleApp Server (docs/adr/0002): ASP.NET Core on HTTPS, the use cases' endpoints, sessions and rights, the live changes,
+       run as a Windows service once installed. The server's composition root: the one place that sees Infrastructure and
+       the use cases' implementations together. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ScheduleApp.Infrastructure\ScheduleApp.Infrastructure.csproj" />
+    <ProjectReference Include="..\ScheduleApp.UseCases\ScheduleApp.UseCases.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Update="server.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScheduleApp.Server.Tests" />
+  </ItemGroup>
+</Project>

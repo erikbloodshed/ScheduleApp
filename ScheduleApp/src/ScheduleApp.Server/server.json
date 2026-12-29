@@ -1,0 +1,19 @@
+{
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Database=scheduleapp;Username=scheduleapp"
+  },
+  "Kestrel": {
+    "Endpoints": {
+      "Https": {
+        "Url": "https://*:5294"
+      }
+    }
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning",
+      "Microsoft.EntityFrameworkCore": "Warning"
+    }
+  }
+}

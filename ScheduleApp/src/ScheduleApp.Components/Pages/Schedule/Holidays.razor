@@ -1,0 +1,64 @@
+@page "/holidays"
+@using System.Globalization
+@inherits ScreenBase<HolidaysState>
+@implements IReloadsOnChanges
+@inject Prompts Prompts
+
+<PageTitle>Holidays · ScheduleApp</PageTitle>
+
+@* The company's holidays, a year at a time: whoever works one is paid its premium. *@
+<div class="card-wrap">
+    <section class="card holidays-card">
+        <div class="button-row">
+            <CommandButton Command="State!.PreviousYearCommand" Icon="AppIcon.Back" Tooltip="Previous year" />
+            <h2 class="section-header">Holidays @State!.Year.ToString(CultureInfo.InvariantCulture)</h2>
+            <CommandButton Command="State.NextYearCommand" Icon="AppIcon.Forward" Tooltip="Next year" />
+        </div>
+        @if (State.MayEdit)
+        {
+            <div class="button-row holiday-add">
+                <DateField ID="holiday-date" Value="State.Date" ValueChanged="d => State!.Date = d" AllowEmpty="true" Placeholder="Date" />
+                <TextField ID="holiday-name" Value="@State.Name" ValueChanged="v => State!.Name = v ?? string.Empty" Placeholder="Name" OnEnter="() => Commands.Run(State!.AddCommand)" />
+                <CommandButton Command="State.AddCommand" Icon="AppIcon.Add" Label="Add" />
+            </div>
+        }
+        <div class="fill-scroll">
+            <table class="sheet-table page-table">
+                <thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var holiday in State.Holidays)
+                    {
+                        <tr @key="holiday.Id">
+                            <td>@holiday.Date.ToString(DateField.Format, CultureInfo.CurrentCulture)</td>
+                            <td>@holiday.Date.ToString("dddd", CultureInfo.CurrentCulture)</td>
+                            <td>@holiday.Name</td>
+                            <td class="row-buttons">
+                                @if (State.MayEdit)
+                                {
+                                    <ActionButton Icon="AppIcon.Rename" Flat="true" Tooltip="Rename" OnClick="() => State!.RenameAsync(holiday)" />
+                                    <ActionButton Icon="AppIcon.Delete" Flat="true" Tooltip="Remove" OnClick="() => State!.DeleteAsync(holiday)" />
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (State.Holidays.Count == 0)
+            {
+                <p class="caption">No holidays this year.</p>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Holidays];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskName.RegisterHandler(async i => i.SetOutput(await Prompts.AskAsync(i.Input))));
+    }
+}

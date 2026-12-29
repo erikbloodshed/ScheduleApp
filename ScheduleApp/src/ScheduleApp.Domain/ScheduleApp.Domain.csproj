@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The entities and enums (docs/adr/0010): no dependencies. -->
+</Project>

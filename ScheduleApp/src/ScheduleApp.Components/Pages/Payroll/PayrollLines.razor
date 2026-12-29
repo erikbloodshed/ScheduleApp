@@ -1,0 +1,70 @@
+@using System.Globalization
+
+@* The lines of one type on a payslip: one amount in a box, or as many as there are, each with what it's for. Saved as the
+   box is left, or with Enter. *@
+@if (Group.Type.IsSingleValue())
+{
+    <div class="pay-line">
+        <label for="@($"pay-{Group.Type}")">@Group.Type.ToText()</label>
+        @if (State.MayEdit)
+        {
+            <NumberField ID="@($"pay-{Group.Type}")" TValue="decimal?" Format="N2" Min="0" LandsOnLeave="true" Value="Group.SingleValueAmount" ValueChanged="v => State.SetAmountAsync(Group, v)" CssClass="pay-amount" />
+        }
+        else
+        {
+            <span class="amount">@Amount(Group.SingleValueAmount ?? 0)</span>
+        }
+    </div>
+}
+else
+{
+    <div class="pay-line pay-type"><span>@Group.Type.ToText()</span></div>
+    @foreach (var line in Group.Adjustments)
+    {
+        <div @key="line.Id" class="pay-line pay-item">
+            @if (State.MayEdit)
+            {
+                <input class="pay-description" value="@line.Description" aria-label="What it's for" @onchange="e => State.SaveLineAsync(Group.Type, line, e.Value?.ToString()?.Trim() ?? string.Empty, line.Amount)" />
+                <NumberField TValue="decimal" Format="N2" Min="0" LandsOnLeave="true" Value="line.Amount" ValueChanged="v => State.SaveLineAsync(Group.Type, line, line.Description, v)" CssClass="pay-amount" />
+                <ActionButton Icon="AppIcon.Delete" Flat="true" Tooltip="Delete" OnClick="() => State.DeleteLineAsync(line)" />
+            }
+            else
+            {
+                <span>@line.Description</span><span class="amount">@Amount(line.Amount)</span>
+            }
+        </div>
+    }
+    @if (State.MayEdit)
+    {
+        <div class="pay-line pay-item" @onkeyup="AddOnEnterAsync">
+            <input class="pay-description" @bind="_description" placeholder="What for?" aria-label="What the new one's for" />
+            <NumberField TValue="decimal?" Format="N2" Min="0" @bind-Value="_amount" CssClass="pay-amount" />
+            <ActionButton Icon="AppIcon.Add" Flat="true" Tooltip="Add" Disabled="!CanAdd" OnClick="AddAsync" />
+        </div>
+    }
+}
+
+@code {
+    private string? _description;
+    private decimal? _amount;
+
+    [Parameter, EditorRequired] public PayrollState State { get; set; } = null!;
+
+    [Parameter, EditorRequired] public PayrollAdjustmentGroup Group { get; set; } = null!;
+
+    private bool CanAdd => !string.IsNullOrWhiteSpace(_description) && _amount is not null;
+
+    // As the key comes up: the box takes what's typed in it as the key goes down.
+    private Task AddOnEnterAsync(KeyboardEventArgs e) => e.Key == "Enter" && CanAdd ? AddAsync() : Task.CompletedTask;
+
+    private async Task AddAsync()
+    {
+        await State.SaveLineAsync(Group.Type, null, _description!.Trim(), _amount ?? 0);
+        if (State.ErrorMessage is null)
+        {
+            (_description, _amount) = (null, null);
+        }
+    }
+
+    private static string Amount(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+}

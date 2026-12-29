@@ -1,59 +1,114 @@
+<!-- Every package version of the four apps (Central Package Management): each app's projects find this file above their
+     own folder, so the apps move together. A version moved here moves for every app using the package: build and test
+     each of them. -->
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <!-- Every Syncfusion package must be on the same version: upgrade them together.
-         Syncfusion doesn't support mixing versions across its assemblies, and the theme
-         package rejects a mismatched SfSkinManager/Licensing as a downgrade (NU1605). -->
-    <SyncfusionVersion>35.1.42</SyncfusionVersion>
+    <!-- Lets a PackageVersion below override a vulnerable transitive dependency. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    <!-- EF Core, which Npgsql.EntityFrameworkCore.PostgreSQL and EFCore.NamingConventions build on: each asks for EF Core
+         [11.0.0, 12.0.0), so move them together within a major release, and dotnet-ef with them. -->
+    <EFCoreVersion>11.0.1</EFCoreVersion>
+    <!-- Microsoft.Extensions.* and ASP.NET Core ship with the .NET runtime: keep them on the same release. -->
+    <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
+    <!-- MAUI's packages (Controls, BlazorWebView): MAUI ships as these, and the maui-windows workload only builds with them,
+         so they can be ahead of it (11.0.20 over the 11.0.0 workload). Keep both on the same release. -->
+    <MauiPackagesVersion>11.0.20</MauiPackagesVersion>
+    <!-- Every Syncfusion package must be on the same version: upgrade them together. -->
+    <SyncfusionVersion>36.1.30</SyncfusionVersion>
   </PropertyGroup>
-  <ItemGroup Label="Syncfusion">
-    <!-- ScheduleApp.Desktop -->
-    <PackageVersion Include="Syncfusion.DataGridExcelExport.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.Licensing" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.SfGrid.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.SfInput.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.SfNavigationDrawer.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.SfSkinManager.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.SfTextInputLayout.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.SfTreeView.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.Themes.Windows11Light.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.Tools.WPF" Version="$(SyncfusionVersion)" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- ScheduleApp.Desktop: ReactiveUI MVVM -->
-    <PackageVersion Include="ReactiveUI.WPF" Version="26.0.1" />
+  <ItemGroup Label="Application">
+    <!-- RMS's and MMS's reads in Infrastructure. -->
+    <PackageVersion Include="Dapper" Version="2.1.100" />
+    <PackageVersion Include="DynamicData" Version="9.5.0" />
+    <!-- The snake_case table and column names (UseSnakeCaseNamingConvention): on EF Core's major release, as EFCoreVersion says. -->
+    <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
+    <!-- RMS's and MMS's validators, in ApplicationCore. -->
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <!-- Blazor, for each app's screens (its Components project): it ships with the .NET runtime, so it's on its release. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiPackagesVersion)" />
+    <!-- The MMS app's side of the live changes MMS Server sends (TinapayanMMS.Client, MMS's ADR 0005). -->
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EFCoreVersion)" />
+    <!-- The one-time import from the earlier app's SQL Server (ScheduleApp.Import). -->
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Ini" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- RMS's Recipe API, SMS's Sales Order API and MMS Server run as Windows services. -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- The MMS app's way to MMS Server (TinapayanMMS.Client). -->
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiPackagesVersion)" />
+    <!-- The official MCP C# SDK, for TinapayanRMS.Mcp. -->
+    <PackageVersion Include="ModelContextProtocol" Version="2.5.0" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Include="Serilog" Version="4.4.2" />
+    <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
-    <!-- ScheduleApp.Data: reads through Dapper, writes through EF Core -->
-    <PackageVersion Include="Dapper" Version="2.1.89" />
-    <!-- ScheduleApp.Data.Tests: resets the SQL Server test database before each test -->
+  </ItemGroup>
+  <ItemGroup Label="Transitive pins">
+    <!-- MAUI's BlazorWebView asks for the runtime's own release, 11.0.1 with MAUI 11.0.20: this keeps Blazor's web view on the
+         runtime's (MicrosoftExtensionsVersion) when a later MAUI trails it. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- EF Core itself, which Npgsql's provider and EFCore.NamingConventions ask for at 11.0.0 or later: the Design package,
+         the one asking for EFCoreVersion, is private to Infrastructure, so a project above it would get 11.0.0 beside
+         Infrastructure's EFCoreVersion, and EF Core's assembly version moves with each patch (MSB3277, CS1705). -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EFCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EFCoreVersion)" />
+    <!-- Microsoft.Data.SqlClient asks for 9.0.13, which has known vulnerabilities. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(MicrosoftExtensionsVersion)" />
+  </ItemGroup>
+  <ItemGroup Label="Syncfusion">
+    <PackageVersion Include="Syncfusion.Blazor.Buttons" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Charts" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.DropDowns" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Grid" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Inputs" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Navigations" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Notifications" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Popups" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.SplitButtons" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Themes" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.XlsIO.Net.Core" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Licensing" Version="$(SyncfusionVersion)" />
+  </ItemGroup>
+  <ItemGroup Label="Build">
+    <!-- Refuses the APIs listed in BannedSymbols.txt (Directory.Build.props; RMS's ADRs 0004 and 0010). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+  </ItemGroup>
+  <ItemGroup Label="Setup">
+    <!-- RMS's and MMS's terminal setups' prompts and progress (installer/*.Setup; RMS's ADR 0023, MMS's 0031): it declares
+         itself trimmable and NativeAOT-ready, as setup's exe is compiled ahead of time. -->
+    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+  </ItemGroup>
+  <ItemGroup Label="Testing">
+    <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
+    <!-- Times the warm operations of TinapayanRMS.Benchmarks, in process, which RMS's scripts/Compare-Benchmarks.ps1 runs
+         for two commits side by side (RMS's ADR 0008). -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <!-- Renders each app's Blazor components in a test, without a web view (its Components.Tests). -->
+    <PackageVersion Include="bunit" Version="2.15.2" />
+    <!-- Property-based tests: random sequences of edits, loads and undos against a draft, shrunk to the shortest that fails
+         (RMS's and MMS's *DraftTests; RMS's ADR 0006). -->
+    <PackageVersion Include="CsCheck" Version="5.0.2" />
+    <!-- ASP.NET Core ships with the .NET runtime too: the Recipe API's, the Sales Order API's and MMS Server's tests run
+         them in memory on the same release. -->
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- Tinapayan.Shared.PageScripts.Tests drives the Edge installed (RMS's ADR 0020): a new version drives a newer Edge, so check
+         it against the one installed. -->
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.95.10): move them together. It does
+         nothing unless TESTINGPLATFORM_HOTRELOAD_ENABLED is 1, which only scripts/Watch-Tests.ps1 sets. -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.HotReload" Version="2.5.3" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
-    <!-- EF Core - ScheduleApp.Data, ScheduleApp.Desktop, ScheduleApp.PushListener -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" />
-    <!-- ScheduleApp.Data -->
-    <PackageVersion Include="CsvHelper" Version="33.1.0" />
-    <!-- ScheduleApp.Desktop -->
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
-    <!-- ScheduleApp.Excel -->
-    <PackageVersion Include="EPPlus" Version="8.7.2" />
-    <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.14" />
-    <!-- ScheduleApp.Payroll.Pdf -->
-    <PackageVersion Include="QuestPDF" Version="2026.9.1" />
-    <PackageVersion Include="SkiaSharp" Version="4.153.1" />
-    <!-- ScheduleApp.PushListener -->
-    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.14" />
-    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.1" />
-    <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
-    <PackageVersion Include="Serilog.Sinks.EventLog" Version="4.0.0" />
-    <!-- ScheduleApp.Attendance.Tests, ScheduleApp.Payroll.Tests -->
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
-    <!-- ScheduleApp.Desktop.Tests: stand-ins for the repositories and services a ViewModel takes -->
-    <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <!-- TUnit.Engine runs the tests, TUnit.Core has their attributes (all the shared fixtures libraries need): the TUnit
+         package would add its own assertions beside AwesomeAssertions. Move both together. -->
+    <PackageVersion Include="TUnit.Core" Version="1.95.10" />
+    <PackageVersion Include="TUnit.Engine" Version="1.95.10" />
   </ItemGroup>
 </Project>

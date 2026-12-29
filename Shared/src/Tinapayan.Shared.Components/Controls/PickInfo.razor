@@ -1,0 +1,40 @@
+@typeparam TItem
+
+@* What a picker's open list tells of one of its items, beside the list (PickField's Info): the item Enter takes, or the one
+   the pointer is over, with a button that opens it where a screen has one for it. Nothing while there's no such item. It
+   draws itself again as that changes (Show), and the list isn't drawn with it. *@
+<div class="pick-info">
+    @if (_item is { } item)
+    {
+        @ChildContent(item)
+        @if (OnOpen.HasDelegate)
+        {
+            <ActionButton Label="@OpenLabel" OnClick="() => OnOpen.InvokeAsync(item)" />
+        }
+    }
+</div>
+
+@code {
+    private TItem? _item;
+
+    /// <summary>The item it tells of as it's first drawn.</summary>
+    [Parameter] public TItem? Initial { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment<TItem> ChildContent { get; set; } = default!;
+
+    [Parameter] public EventCallback<TItem> OnOpen { get; set; }
+
+    [Parameter] public string OpenLabel { get; set; } = "Open";
+
+    protected override void OnInitialized() => _item = Initial;
+
+    /// <summary>Tells of <paramref name="item"/> from now on; of none for null.</summary>
+    public void Show(TItem? item)
+    {
+        if (!EqualityComparer<TItem>.Default.Equals(item, _item))
+        {
+            _item = item;
+            StateHasChanged();
+        }
+    }
+}

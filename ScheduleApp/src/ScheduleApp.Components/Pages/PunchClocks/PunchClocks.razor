@@ -1,0 +1,116 @@
+@page "/punch-clocks"
+@using System.Globalization
+@inherits ScreenBase<PunchClocksState>
+@implements IReloadsOnChanges
+@implements IAsyncDisposable
+@inject Serilog.ILogger Logger
+
+<PageTitle>Punch Clocks · ScheduleApp</PageTitle>
+
+@* The clocks that send their punches to the server as they're made, what came in lately, and what to have the one picked do. *@
+<div class="card-wrap">
+    <section class="card clocks-card">
+        <div class="button-row">
+            <h2 class="section-header">Clocks</h2>
+            <span class="titlebar-fill"></span>
+            @if (State!.MayEdit)
+            {
+                <CommandButton Command="State.FetchCommand" Icon="AppIcon.Download" Label="Fetch Now" Tooltip="Reads the clock in Settings → Punch Clock over the network" />
+            }
+        </div>
+        <p class="caption">
+            @(State!.Address is { } address
+                ? $"Set a clock's server address to {address}. Its punches then come in as they're made."
+                : "This server takes no uploads from clocks: its settings file gives no port for them.")
+        </p>
+        <table class="sheet-table page-table">
+            <thead><tr><th></th><th>Serial Number</th><th>Last Seen</th><th class="number">Punches</th><th class="number">Waiting</th></tr></thead>
+            <tbody>
+                @foreach (var clock in State.Clocks)
+                {
+                    <tr @key="clock.SerialNumber" class="@(State.Picked?.SerialNumber == clock.SerialNumber ? "active" : null)" @onclick="() => State!.Picked = clock">
+                        <td><input type="radio" name="clock" checked="@(State.Picked?.SerialNumber == clock.SerialNumber)" aria-label="@clock.SerialNumber" @onchange="() => State!.Picked = clock" /></td>
+                        <td>@clock.SerialNumber</td>
+                        <td>@clock.LastSeenAt.ToString("g", CultureInfo.CurrentCulture)</td>
+                        <td class="number">@clock.PunchesReceived.ToString("N0", CultureInfo.CurrentCulture)</td>
+                        <td class="number">@clock.WaitingCommands.ToString("N0", CultureInfo.CurrentCulture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (State.Clocks.Count == 0)
+        {
+            <p class="caption">None has connected since the server started.</p>
+        }
+        @if (State.MayEdit)
+        {
+            <h3 class="form-subheader">Send Punches Again</h3>
+            <div class="button-row">
+                <DateField ID="clock-from" AllowEmpty="true" Placeholder="From the start" Value="State.From" ValueChanged="d => State!.From = d" />
+                <span>to</span>
+                <DateField ID="clock-to" AllowEmpty="true" Placeholder="Now" Value="State.To" ValueChanged="d => State!.To = d" />
+                <CommandButton Command="State.SendPunchesCommand" Icon="AppIcon.Refresh" Label="Send Again" />
+            </div>
+            <div class="button-row form-extra">
+                <CommandButton Command="State.CheckCommand" Label="Check for New" Tooltip="Has the clock send what it hasn't yet" />
+                <CommandButton Command="State.StartOverCommand" Label="Start Over" Tooltip="Has the clock send everything it holds" />
+                <CommandButton Command="State.RestartCommand" Label="Restart Clock" />
+            </div>
+        }
+    </section>
+
+    <section class="card activity-card">
+        <h2 class="section-header">Activity</h2>
+        <div class="fill-scroll">
+            <table class="sheet-table page-table">
+                <thead><tr><th>When</th><th>Clock</th><th>What</th></tr></thead>
+                <tbody>
+                    @foreach (var entry in State.Activity)
+                    {
+                        <tr><td class="nowrap">@entry.At.ToString("MMM d, h:mm:ss tt", CultureInfo.CurrentCulture)</td><td>@entry.SerialNumber</td><td>@entry.Text</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@code {
+    // A clock asking for work changes nothing anyone is told of, so what it was last seen at is read again while it's looked at.
+    private static readonly TimeSpan ReadEvery = TimeSpan.FromSeconds(15);
+
+    private readonly CancellationTokenSource _left = new();
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.PunchClocks, ChangeArea.Punches];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        ReadAgainAsync(_left.Token).Forget(Logger);
+    }
+
+    private async Task ReadAgainAsync(CancellationToken left)
+    {
+        using var timer = new PeriodicTimer(ReadEvery);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(left))
+            {
+                await InvokeAsync(State!.LoadCommand.ExecuteAsync);
+            }
+        }
+        catch (OperationCanceledException) when (left.IsCancellationRequested)
+        {
+            // The screen has gone.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _left.CancelAsync();
+        _left.Dispose();
+        Dispose();
+    }
+}

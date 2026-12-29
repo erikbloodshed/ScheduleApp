@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The components the apps share, rendered with bUnit, with no app, no web view and no MAUI. -->
+
+  <ItemGroup>
+    <PackageReference Include="bunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tinapayan.Shared.Components\Tinapayan.Shared.Components.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\testing\Components\*.cs" LinkBase="Testing" />
+    <!-- ReportTableTests: a table's order and filters, kept in memory. -->
+    <Compile Include="..\..\testing\Screens\InMemoryViewStateStore.cs" LinkBase="Testing" />
+    <!-- SyncfusionThemeTests: what an app's build makes its page's Syncfusion theme with. -->
+    <Compile Include="..\..\build\SyncfusionTheme.cs" LinkBase="Build" />
+    <!-- AppIconsTests: the stylesheet that defines the apps' icons. -->
+    <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\bootstrap-icons\bootstrap-icons.min.css" Link="bootstrap-icons.min.css">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Bunit" />
+    <!-- bUnit still has a TestContext of its own (obsolete since 2.0): TUnit's is the one meant here. -->
+    <Using Include="TUnit.Core.TestContext" Alias="TestContext" />
+  </ItemGroup>
+
+</Project>

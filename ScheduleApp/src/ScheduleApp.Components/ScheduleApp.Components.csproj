@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The app's screens and what they share: Blazor components over the screens' state (ScheduleApp.Presentation), with
+       Syncfusion's where one fits. A Razor class library on net11.0, so the MAUI app (ScheduleApp.Maui) draws them in its
+       window and the tests render them with bUnit, without MAUI. Its wwwroot holds the screens' styles and scripts, served
+       at _content/ScheduleApp.Components/ to whichever app hosts the screens: the host's page (the MAUI app's index.html)
+       links them, and the host's build lists the screens' JS initializer, which loads Syncfusion's scripts before Blazor
+       starts. What only the window can do (its file dialogs, its title bar's buttons) is an interface here, which the MAUI
+       app implements. The app's composition root: it puts ScheduleApp.Client behind the use cases and never sees
+       Infrastructure (docs/adr/0010). -->
+  <PropertyGroup>
+    <!-- BL0016 (ASP.NET Core 11) asks for every JS interop call to be inside a try with a catch. Each call here is to the
+         app's own script (app.js, vim.js), in the app's own window. The calls that can meet a page that has gone, as a
+         reload takes the last one away (the Dispose methods, ScreenBase's leave warning), catch what they meet. Here
+         rather than in .editorconfig, whose sections can't reach the C# the Razor compiler writes for a component. -->
+    <NoWarn>$(NoWarn);BL0016</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- What the Web SDK imported for every file, which the Razor SDK doesn't. -->
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="Syncfusion.Blazor.Buttons" />
+    <PackageReference Include="Syncfusion.Blazor.DropDowns" />
+    <PackageReference Include="Syncfusion.Blazor.Grid" />
+    <PackageReference Include="Syncfusion.Blazor.Inputs" />
+    <PackageReference Include="Syncfusion.Blazor.Navigations" />
+    <PackageReference Include="Syncfusion.Blazor.Notifications" />
+    <PackageReference Include="Syncfusion.Blazor.Popups" />
+    <PackageReference Include="Syncfusion.Blazor.SplitButtons" />
+    <PackageReference Include="Syncfusion.Blazor.Themes" />
+    <PackageReference Include="Syncfusion.XlsIO.Net.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Components\Tinapayan.Shared.Components.csproj" />
+    <ProjectReference Include="..\ScheduleApp.Client\ScheduleApp.Client.csproj" />
+    <ProjectReference Include="..\ScheduleApp.Presentation\ScheduleApp.Presentation.csproj" />
+  </ItemGroup>
+
+  <!-- The page's Syncfusion theme, syncfusion.css, which the build makes of the package's. -->
+  <Import Project="..\..\..\Shared\build\SyncfusionTheme.targets" />
+
+</Project>

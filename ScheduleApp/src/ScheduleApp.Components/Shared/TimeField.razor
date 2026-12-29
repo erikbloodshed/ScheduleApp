@@ -1,0 +1,46 @@
+@using Syncfusion.Blazor.Calendars
+
+@* A time of day typed or picked (SfTimePicker), as DateField has a day. Typed as "8:00 AM", 8:00 or 20:00. *@
+<span class="tip-host time-field @CssClass" data-title="@Tooltip">
+    <SfTimePicker TValue="TimeOnly?" ID="@ID" Value="Value" ValueChanged="OnChangedAsync" Format="h:mm tt" Step="30" Enabled="!ReadOnly"
+                  ShowClearButton="AllowEmpty" Placeholder="@Placeholder" />
+</span>
+
+@code {
+    [CascadingParameter] public IUndoRecorder? Undo { get; set; }
+
+    [Parameter] public string? ID { get; set; }
+
+    [Parameter] public TimeOnly? Value { get; set; }
+
+    [Parameter] public EventCallback<TimeOnly?> ValueChanged { get; set; }
+
+    /// <summary>Whether the time can be rubbed out; without it, an emptied box keeps the time it had.</summary>
+    [Parameter] public bool AllowEmpty { get; set; }
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public string? Tooltip { get; set; }
+
+    [Parameter] public string? CssClass { get; set; }
+
+    private async Task OnChangedAsync(TimeOnly? time)
+    {
+        if (time == Value || (time is null && !AllowEmpty))
+        {
+            return;
+        }
+
+        Undo?.BeginUndoStep();
+        try
+        {
+            await ValueChanged.InvokeAsync(time);
+        }
+        finally
+        {
+            Undo?.EndUndoStep();
+        }
+    }
+}

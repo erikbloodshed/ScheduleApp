@@ -1,0 +1,64 @@
+@* The employees by department, down the left of a screen: a search box, then each to click, for theirs alone, or to tick with
+   others. A department's own tick is for all of it. *@
+<section class="card list-card staff-list">
+    <TextField ID="@($"{ID}-search")" Value="@Staff.Search" ValueChanged="v => Staff.Search = v ?? string.Empty" Placeholder="Search names or IDs"
+               Tooltip="Several at once: put a comma between them" />
+    <div class="staff-list-bar caption">
+        <span>@Said</span>
+        @if (Staff.Ticked.Count > 0 || (MayPickNone && Staff.Picked is not null))
+        {
+            <button type="button" class="link-button" @onclick="Clear">Clear</button>
+        }
+    </div>
+    <div class="staff-list-rows" role="group" aria-label="Employees">
+        @foreach (var group in Staff.Groups)
+        {
+            <div @key="@group.Name" class="staff-group">
+                <input type="checkbox" checked="@(Staff.IsTicked(group) == true)" @onchange="e => Staff.Tick(group, e.Value is true)" aria-label="@($"Everyone in {group.Name}")" />
+                <button type="button" class="staff-group-name" aria-expanded="@(Staff.IsOpen(group) ? "true" : "false")" @onclick="() => Staff.Toggle(group)">
+                    <Icon Of="@(Staff.IsOpen(group) ? AppIcon.Expanded : AppIcon.Collapsed)" /> @group.Name <span class="caption">@group.Employees.Count</span>
+                </button>
+            </div>
+            @if (Staff.IsOpen(group))
+            {
+                @foreach (var employee in group.Employees)
+                {
+                    <div @key="employee.Pin" class="staff-row @(Staff.Ticked.Count == 0 && Staff.Picked?.Pin == employee.Pin ? "active" : null)">
+                        <input type="checkbox" checked="@Staff.IsTicked(employee)" @onchange="e => Staff.Tick(employee, e.Value is true)" aria-label="@employee.DisplayName" />
+                        <button type="button" @onclick="() => Staff.Pick(employee)">
+                            <span class="staff-name">@employee.DisplayName</span><span class="caption">@employee.Pin</span>
+                        </button>
+                    </div>
+                }
+            }
+        }
+        @if (Staff.Groups.Count == 0)
+        {
+            <p class="caption staff-none">@(Staff.Employees.Count == 0 ? "No employees yet." : "No one matches.")</p>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public StaffPicker Staff { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string ID { get; set; } = null!;
+
+    /// <summary>Whether no one picked is everyone, so the one picked can be let go.</summary>
+    [Parameter] public bool MayPickNone { get; set; }
+
+    private string Said => Staff.Ticked.Count switch
+    {
+        > 0 and var ticked => $"{ticked} ticked",
+        _ => Staff.Picked is { } picked && MayPickNone ? picked.DisplayName : MayPickNone ? "Everyone" : Staff.Employees.Count == 1 ? "1 employee" : $"{Staff.Employees.Count} employees",
+    };
+
+    private void Clear()
+    {
+        Staff.ClearTicks();
+        if (MayPickNone)
+        {
+            Staff.Pick(null);
+        }
+    }
+}

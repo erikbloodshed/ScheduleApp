@@ -1,0 +1,68 @@
+@* How an employee is paid, what they qualify for, and what each payroll starts with. *@
+<div class="employee-tab employee-pay">
+    <div>
+        <h3 class="form-subheader">Rate</h3>
+        <FormRow Label="Paid" For="employee-pay-type">
+            <PickField ID="employee-pay-type" TItem="EmployeeType" Items="Enum.GetValues<EmployeeType>()" TextOf="@(t => t == EmployeeType.Daily ? "By the day" : "By the month")"
+                       Value="Form.EmployeeType" ValueChanged="v => State.Form = Form with { EmployeeType = v }" />
+        </FormRow>
+        @if (Form.EmployeeType == EmployeeType.Daily)
+        {
+            <FormRow Label="Daily Rate" For="employee-daily-rate">
+                <NumberField ID="employee-daily-rate" TValue="decimal" Format="N2" Min="0" Value="Form.DailyRate" CssClass="field-narrow" ValueChanged="v => State.Form = Form with { DailyRate = v }" />
+            </FormRow>
+        }
+        else
+        {
+            <FormRow Label="Monthly Rate" For="employee-monthly-rate">
+                <NumberField ID="employee-monthly-rate" TValue="decimal" Format="N2" Min="0" Value="Form.MonthlyRate" CssClass="field-narrow" ValueChanged="v => State.Form = Form with { MonthlyRate = v }" />
+            </FormRow>
+        }
+        <h3 class="form-subheader">Each Payroll Starts With</h3>
+        <FormRow Label="Premium Pay" For="employee-premium-pay">
+            <NumberField ID="employee-premium-pay" TValue="decimal" Format="N2" Min="0" Value="Form.DefaultPremiumPay" ReadOnly="!Form.QualifiesForPremiumPay" CssClass="field-narrow"
+                         ValueChanged="v => State.Form = Form with { DefaultPremiumPay = v }" />
+        </FormRow>
+        <FormRow Label="Allowance" For="employee-allowance">
+            <NumberField ID="employee-allowance" TValue="decimal" Format="N2" Min="0" Value="Form.DefaultAllowance" CssClass="field-narrow" ValueChanged="v => State.Form = Form with { DefaultAllowance = v }" />
+        </FormRow>
+        <FormRow Label="Cash Advance" For="employee-cash-advance">
+            <NumberField ID="employee-cash-advance" TValue="decimal" Format="N2" Min="0" Value="Form.DefaultCashAdvance" CssClass="field-narrow" ValueChanged="v => State.Form = Form with { DefaultCashAdvance = v }" />
+        </FormRow>
+        <FormRow Label="SSS" For="employee-sss">
+            <NumberField ID="employee-sss" TValue="decimal" Format="N2" Min="0" Value="Form.DefaultSss" CssClass="field-narrow" ValueChanged="v => State.Form = Form with { DefaultSss = v }" />
+        </FormRow>
+        <FormRow Label="PhilHealth" For="employee-philhealth">
+            <NumberField ID="employee-philhealth" TValue="decimal" Format="N2" Min="0" Value="Form.DefaultPhilHealth" CssClass="field-narrow" ValueChanged="v => State.Form = Form with { DefaultPhilHealth = v }" />
+        </FormRow>
+        <FormRow Label="Pag-IBIG" For="employee-pagibig">
+            <NumberField ID="employee-pagibig" TValue="decimal" Format="N2" Min="0" Value="Form.DefaultPagIbig" CssClass="field-narrow" ValueChanged="v => State.Form = Form with { DefaultPagIbig = v }" />
+        </FormRow>
+    </div>
+    <div>
+        <h3 class="form-subheader">Qualifies For</h3>
+        <div class="tick-list">
+            <SfCheckBox TChecked="bool" Checked="Form.QualifiesForOvertime" CheckedChanged="v => State.Form = Form with { QualifiesForOvertime = v }" Label="Overtime" />
+            <SfCheckBox TChecked="bool" Checked="Form.ApplyOvertimeRatePercentageByDefault" CheckedChanged="v => State.Form = Form with { ApplyOvertimeRatePercentageByDefault = v }"
+                        Disabled="!Form.QualifiesForOvertime" Label="Overtime premium" />
+            <SfCheckBox TChecked="bool" Checked="Form.QualifiesForNightDiff" CheckedChanged="v => State.Form = Form with { QualifiesForNightDiff = v }" Label="Night differential" />
+            <SfCheckBox TChecked="bool" Checked="Form.QualifiesForRestDayPay" CheckedChanged="v => State.Form = Form with { QualifiesForRestDayPay = v }" Label="Rest day pay" />
+            <SfCheckBox TChecked="bool" Checked="Form.QualifiesForPremiumPay" CheckedChanged="v => State.Form = Form with { QualifiesForPremiumPay = v }" Label="Premium pay" />
+            <SfCheckBox TChecked="bool" Checked="Form.DefaultLeaveIsPaid" CheckedChanged="v => State.Form = Form with { DefaultLeaveIsPaid = v }" Label="Leave with pay" />
+            <SfCheckBox TChecked="bool" Checked="Form.ExemptFromUndertimeDeduction" CheckedChanged="v => State.Form = Form with { ExemptFromUndertimeDeduction = v }" Label="No undertime deduction" />
+        </div>
+        <h3 class="form-subheader">Premiums of Their Own</h3>
+        <FormRow Label="Rest Day" For="employee-rest-day-premium">
+            <PercentField ID="employee-rest-day-premium" AllowEmpty="true" Value="Form.RestDayWorkPremiumPercentage" ValueChanged="v => State.Form = Form with { RestDayWorkPremiumPercentage = v }" Placeholder="Company's" />
+        </FormRow>
+        <FormRow Label="Holiday" For="employee-holiday-premium">
+            <PercentField ID="employee-holiday-premium" AllowEmpty="true" Value="Form.HolidayPremiumPercentage" ValueChanged="v => State.Form = Form with { HolidayPremiumPercentage = v }" Placeholder="Company's" />
+        </FormRow>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EmployeesState State { get; set; } = null!;
+
+    private EmployeeDetail Form => State.Form;
+}

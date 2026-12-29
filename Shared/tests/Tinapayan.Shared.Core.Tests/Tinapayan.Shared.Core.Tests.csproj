@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tinapayan.Shared.Core\Tinapayan.Shared.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\testing\Screens\InMemoryViewStateStore.cs" Link="Fixtures\InMemoryViewStateStore.cs" />
+  </ItemGroup>
+
+</Project>

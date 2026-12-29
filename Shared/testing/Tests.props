@@ -1,0 +1,19 @@
+<Project>
+
+  <!-- What the test projects of every app, and Shared's own, have in common: each tests/Directory.Build.props imports
+       this. Only a name ending in .Tests is one. An app's .Tests.Common is a plain library its fixtures live in: referencing TUnit.Engine would make it a test executable of its own. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- TUnit.Engine makes each a Microsoft.Testing.Platform executable, run alike by dotnet test, dotnet run and its .exe. -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HotReload" />
+    <PackageReference Include="TUnit.Engine" />
+    <Compile Include="$(MSBuildThisFileDirectory)TestRunSettings.cs" Link="TestRunSettings.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)HotReloadReruns.cs" Link="HotReloadReruns.cs" />
+  </ItemGroup>
+
+</Project>

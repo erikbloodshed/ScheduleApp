@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tinapayan.Shared.Presentation\Tinapayan.Shared.Presentation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\testing\Screens\*.cs" LinkBase="Screens" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The page's own scripts (app.js and vim.js, Components' wwwroot) in headless Edge, through Playwright (TinapayanRMS's ADR 0020):
+       loaded into a page of a few lines of markup shaped as the components draw it, with no Blazor or components, nor
+       Syncfusion but for PickListTests and GoneGridTests, and keys, clicks and typing as a person's. Edge is the one installed
+       (Playwright's msedge channel): nothing is downloaded. -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- VimKeymap: the Vim keys are turned on with the app's own key table, as VimKeys.razor sends it. -->
+    <ProjectReference Include="..\..\src\Tinapayan.Shared.Components\Tinapayan.Shared.Components.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The scripts under test, the files the apps' pages load. -->
+    <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\app.js" Link="Scripts\app.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\vim.js" Link="Scripts\vim.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\base.css" Link="Scripts\base.css">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\syncfusion-grid.js" Link="Scripts\syncfusion-grid.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Syncfusion's own scripts, which app.js and syncfusion-grid.js change something of (ScriptPage.LoadSyncfusionAsync): read
+         where the shared components' packages are, at SyncfusionVersion, a package's name in place of the *. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>SyncfusionScripts</_Parameter1>
+      <_Parameter2>$(NuGetPackageRoot)*\$(SyncfusionVersion)\staticwebassets\scripts</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

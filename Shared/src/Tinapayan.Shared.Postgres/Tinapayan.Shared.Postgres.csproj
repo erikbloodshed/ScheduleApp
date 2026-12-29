@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The apps' PostgreSQL side (docs/adr/0001-shared-core.md): backups and restores, updates, and one transaction over
+       several repositories. Each app gives it its own DbContext and names (AppDatabase). -->
+  <ItemGroup>
+    <!-- installation.ini beside an installed app: the database's name and the PC it's on (InstallationSettings). -->
+    <PackageReference Include="Microsoft.Extensions.Configuration.Ini" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tinapayan.Shared.Core\Tinapayan.Shared.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tinapayan.Shared.Postgres.Tests" />
+  </ItemGroup>
+
+</Project>

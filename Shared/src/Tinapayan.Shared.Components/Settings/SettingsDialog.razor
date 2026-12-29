@@ -1,0 +1,196 @@
+@implements IDisposable
+@inject SettingsSections Sections
+@inject NavigationManager Navigation
+@inject UnsavedChangesGuard ClosingGuard
+@inject IJSRuntime Browser
+@inject Serilog.ILogger Logger
+
+@* Settings, a dialog over the screen it was opened from, which stays as it was, unsaved edits and all: the app's pages listed
+   down the left, by group (docs/adr/0013-settings-in-groups.md), under a box that searches them, and the one picked beside them,
+   under its heading. Its ✕ closes it, and so does a move to another address (the activity bar, Find, Back, Forward), once a page
+   with unsaved changes has had them saved or put back (SettingsSections.MayLeaveAsync); Esc doesn't, as a stray one while typing
+   would ask each time. While a page is at work (a backup, a restore) nothing leaves it or closes it: what it asks next needs its page
+   there to answer.
+
+   It opens in the screen's own area (Target), not over the window as a Print dialog does: the title bar and the activity
+   bar stay usable, the sign-in panel covers it as it covers the screen, so a lock keeps it as it was, and print.css puts it
+   away with the screen. So it needs no tooltips of its own either. The page is drawn only while it's open, so each loads
+   afresh; Content reads the service itself, as DialogTemplates takes its content once, on the first drawing. *@
+<SfDialog Visible="Sections.Showing is not null" IsModal="true" Target=".app-screen" Width="min(1400px, calc(100% - 48px))"
+          Height="calc(100% - 48px)" ShowCloseIcon="true" CloseOnEscape="false" CssClass="settings-dialog">
+    <DialogEvents OnClose="OnClose" />
+    <DialogTemplates>
+        <Header>Settings</Header>
+        <Content>
+            @if (Sections.Showing is { } showing)
+            {
+                <div class="settings-nav">
+                    <TextField Value="@_query" ValueChanged="Search" OnEnter="OpenFirstFoundAsync" CssClass="settings-search" Placeholder="Search settings" />
+                    <nav class="settings-tabs" aria-label="Settings">
+                        @foreach (var group in Found().GroupBy(found => found.Page.Group))
+                        {
+                            <h3 @key="group.Key" class="settings-group">@group.Key.ToString()</h3>
+                            @foreach (var (listed, holds) in group)
+                            {
+                                <button @key="listed" type="button" class="@TabClass(listed, showing)" aria-current="@(listed == showing ? "page" : null)"
+                                        autofocus="@(listed == showing)" @onclick="() => Sections.OpenAsync(listed)">@listed.Name@if (holds.Length > 0)
+                                    {
+                                        <span class="settings-found">@holds</span>
+                                    }</button>
+                            }
+                        }
+                        @if (!Found().Any())
+                        {
+                            <p class="settings-none-found">No matches.</p>
+                        }
+                    </nav>
+                </div>
+                <div class="settings-tab-page">
+                    <header class="settings-page-header">
+                        <h2 class="settings-page-name">@showing.Name</h2>
+                        <span class="settings-reach" data-title="@ReachTooltip(showing.Reach)">@ReachText(showing.Reach)</span>
+                    </header>
+                    @* A page that fails gives way to a panel saying so, the list and the other pages still working. *@
+                    <ScreenErrorBoundary @key="showing">
+                        <DynamicComponent Type="showing.Component" />
+                    </ScreenErrorBoundary>
+                </div>
+            }
+        </Content>
+    </DialogTemplates>
+</SfDialog>
+
+@code {
+    private string _query = string.Empty;
+
+    // Whether it was open when last drawn: the screens are told once it's drawn closed, when its page has gone.
+    private bool _drawnOpen;
+
+    private SettingsPage? _drawn;
+
+    // Asks before a move to another address takes the page away; only while the dialog is open, so no other move waits on it.
+    private IDisposable? _moves;
+
+    protected override void OnInitialized()
+    {
+        Sections.Changed += OnSectionsChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var (open, left) = (Sections.Showing is not null, _drawn != Sections.Showing);
+        _drawn = Sections.Showing;
+        if (_drawnOpen && !open)
+        {
+            Sections.TellClosedAsync().Forget(Logger);
+        }
+
+        _drawnOpen = open;
+
+        // A page with changes turned the web view's leave warning on, and may have gone before it turned it off.
+        if (left)
+        {
+            await LeaveWarning.SetAsync(Browser, ClosingGuard.HasUnsavedChanges);
+        }
+    }
+
+    /// <summary>The pages to list, each with the name of what's on it that the search found, empty for its own name.</summary>
+    private IEnumerable<(SettingsPage Page, string Holds)> Found() =>
+        from page in Sections.Pages
+        let holds = page.Find(_query)
+        where holds is not null
+        select (page, holds);
+
+    private void Search(string query) => _query = query;
+
+    private Task OpenFirstFoundAsync() =>
+        _query.Length > 0 && Found().FirstOrDefault().Page is { } page ? Sections.OpenAsync(page) : Task.CompletedTask;
+
+    private static string TabClass(SettingsPage page, SettingsPage showing) =>
+        $"settings-tab{(page == showing ? " active" : null)}{(page.ClearsData ? " clears-data" : null)}";
+
+    private static string ReachText(SettingsReach reach) => reach switch
+    {
+        SettingsReach.Everyone => "Everyone in the shop",
+        SettingsReach.You => "Only you, on every PC",
+        SettingsReach.YouOnThisPc => "Only you, on this PC",
+        _ => "This PC",
+    };
+
+    private static string ReachTooltip(SettingsReach reach) => reach switch
+    {
+        SettingsReach.Everyone => "Applies to every PC",
+        SettingsReach.You => "Follows your account",
+        SettingsReach.YouOnThisPc => "Your Windows account only",
+        _ => "Applies to this PC only",
+    };
+
+    // Its ✕. The dialog raises it too as it follows Showing closed, when there's nothing left to close. Kept open here, and
+    // closed by Showing once the page may be left: Syncfusion wants its answer before the user has given one.
+    private async Task OnClose(BeforeCloseEventArgs args)
+    {
+        if (Sections.Showing is null)
+        {
+            return;
+        }
+
+        if (Sections.IsAtWork)
+        {
+            args.Cancel = true;
+            Sections.SayAtWork();
+            return;
+        }
+
+        if (Sections.Form is { HasUnsavedChanges: true })
+        {
+            args.Cancel = true;
+            if (!await Sections.MayLeaveAsync())
+            {
+                return;
+            }
+        }
+
+        Sections.Close();
+    }
+
+    private async ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        if (!Sections.IsAtWork && !await Sections.MayLeaveAsync())
+        {
+            context.PreventNavigation();
+        }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(() =>
+    {
+        if (!Sections.IsAtWork)
+        {
+            Sections.Close(movedOn: true);
+        }
+    }).Forget(Logger);
+
+    // Whoever opened it, on the UI thread: the gear, the banner, the Vim keys.
+    private void OnSectionsChanged() => InvokeAsync(() =>
+    {
+        if (Sections.Showing is null)
+        {
+            _query = string.Empty;
+            _moves?.Dispose();
+            _moves = null;
+        }
+        else
+        {
+            _moves ??= Navigation.RegisterLocationChangingHandler(OnLocationChanging);
+        }
+
+        StateHasChanged();
+    }).Forget(Logger);
+
+    public void Dispose()
+    {
+        _moves?.Dispose();
+        Sections.Changed -= OnSectionsChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

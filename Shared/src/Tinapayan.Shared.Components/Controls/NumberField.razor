@@ -1,0 +1,340 @@
+@typeparam TValue
+@using System.Globalization
+@using System.Text.RegularExpressions
+@inject IJSRuntime JS
+
+@* A number box bound to a screen state's decimal or decimal? (or a count's int or int?, and nothing else): shown in its Format, selected whole on taking the cursor (so
+   it's typed over), right-aligned, and kept between Min and Max. As TextField, it's never written to while it has the
+   cursor, but for a number the screen works out while the box has it and nothing has been typed there yet (a section
+   picked on a line, its grams filled in, the cursor already in Grams by Tab): the page shows that one, selected, only if
+   the box still holds what it was drawn with (tinapayan.showUntyped), so a key on its way is never overwritten. Each
+   number typed reaches the screen state as it's typed,
+   so totals and percentages follow it; a box that LandsOnLeave passes its value only once it's left, and keeps Save
+   offered from the first key typed until then (IUndoRecorder.IsEditPending), not merely for having the cursor: an undo
+   puts the cursor back where it was, and the form it put back read as unsaved. An empty box is null where the value can be, and 0 where it can't.
+   A number beyond Largest is read as no number at all. Within an undo screen the edit is one undo step. As TextField,
+   the box is given up when another record takes the form's place under the cursor. *@
+<span class="e-input-group field number-field @CssClass @(ReadOnly ? "e-disabled read-only-field" : "")" data-title="@Tooltip">
+    @* data-whole and data-signed tell the page's script (app.js) what may be typed: no point in a count's box, a minus
+       only where the number may go below zero. Anything else typed is refused before it shows. *@
+    <input @key="_box" @ref="_input" id="@ID" class="e-input" type="text" inputmode="decimal" value="@_text" placeholder="@Placeholder" readonly="@ReadOnly" autocomplete="off" data-decimals="@DecimalsOf(Format)"
+           data-whole="@(IsWhole ? "true" : null)" data-signed="@(Min is null or < 0m ? "true" : null)"
+           @onfocus="OnFocus" @oninput="OnInput" @onchange="OnChange" @onblur="OnBlur" />
+    @if (Suffix is not null)
+    {
+        <span class="field-suffix">@Suffix</span>
+    }
+</span>
+
+@code {
+    private static readonly bool IsNullable = Nullable.GetUnderlyingType(typeof(TValue)) is not null;
+
+    // A box holds a decimal, or an int for a count. A double can't hold what's typed exactly (0.1, 28.35), and since .NET
+    // 11 one turned into a decimal keeps its binary noise (28.35 becomes 28.3499…), so a box bound to one is refused as it's drawn.
+    private static readonly bool HoldsExactNumbers =
+        (Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue)) is var type && (type == typeof(decimal) || type == typeof(int));
+
+    // A count's box: whole numbers only, so a point typed is refused (app.js).
+    private static readonly bool IsWhole = (Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue)) == typeof(int);
+
+    // A number still being typed that would read back differently once tidied ("1.", "2.50"): passed on when left.
+    private static readonly Regex Settled = new(@"^-?[\d,]+(\.\d*[1-9])?$", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The largest number a box takes, either side of zero: just under a billion. Nothing a bakeshop weighs, counts or
+    /// pays is more, and a longer one typed (a held key, say) took the costs worked out from it past what a decimal
+    /// holds: the OverflowException left through the row's change and broke the page. It fits an int too.
+    /// </summary>
+    public const decimal Largest = 999_999_999.9999m;
+
+    /// <summary>
+    /// How many decimals <paramref name="format"/> shows: N2 two, N0 none, #,0.0### four. The Vim keys' Ctrl+R = rounds
+    /// the answer it types to it.
+    /// </summary>
+    public static int DecimalsOf(string format) =>
+        format.Length > 1 && char.ToUpperInvariant(format[0]) is 'N' or 'F' && int.TryParse(format.AsSpan(1), out var digits) ? digits
+        : format.IndexOf('.') is >= 0 and var point ? format[(point + 1)..].Count(c => c is '0' or '#')
+        : 0;
+
+    private string _text = "";
+    private bool _focused;
+    private ElementReference _input;
+
+    // A number the screen worked out while the box had the cursor, nothing typed: shown once drawn (OnAfterRenderAsync).
+    private string? _untyped;
+
+    // What the page put in the box since it took the cursor (tinapayan.showUntyped), in place of _text: _text stays as
+    // drawn, so no drawing while the box has the cursor changes its value and writes over what's typed.
+    private string? _shown;
+
+    // What the box holds, nothing typed: as drawn, or as the page last showed.
+    private string Untyped => _shown ?? _text;
+
+    // What the browser's box holds since it was typed into. Typing isn't drawn, so it parts ways with _text.
+    private string? _typed;
+
+    // As TextField's: the input drawn, the form the box took the cursor on, and whether it's another record's since.
+    private int _box;
+    private int _form;
+    private bool _givenUp;
+
+    [Parameter] public string? ID { get; set; }
+
+    [Parameter] public TValue Value { get; set; } = default!;
+
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+
+    /// <summary>How the number shows while it hasn't the cursor: "N2", "N4", "#,0.####".</summary>
+    [Parameter] public string Format { get; set; } = "N2";
+
+    [Parameter] public decimal? Min { get; set; }
+
+    [Parameter] public decimal? Max { get; set; }
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    [Parameter] public bool LandsOnLeave { get; set; }
+
+    [Parameter] public string? Tooltip { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public string? Suffix { get; set; }
+
+    [Parameter] public string? CssClass { get; set; }
+
+    [CascadingParameter] public IUndoRecorder? Recorder { get; set; }
+
+    // What the box holds, as a decimal: a decimal or an int, which HoldsExactNumbers leaves it.
+    private decimal? Current => Value switch
+    {
+        decimal number => number,
+        int count => count,
+        _ => null,
+    };
+
+    // The number as the box shows it.
+    private string Number => Current?.ToString(Format, CultureInfo.CurrentCulture) ?? "";
+
+    protected override void OnInitialized()
+    {
+        if (!HoldsExactNumbers)
+        {
+            throw new InvalidOperationException(
+                $"A NumberField holds a decimal, decimal?, int or int?, not a {typeof(TValue).Name}: bind it to a decimal.");
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        IsGivenUp();
+        var number = Number;
+        if (!_focused)
+        {
+            _text = number;
+            _untyped = null;
+            _shown = null;
+        }
+        else if (_typed is null && !ReadOnly && number != Untyped)
+        {
+            // Not drawn into the box (_text stays): the page puts it there only while nothing has been typed.
+            _untyped = number;
+        }
+    }
+
+    // Again while the value has gone on changing: one that came back to what was drawn while the page was putting in another
+    // would otherwise leave that other in the box, the drawing seeing nothing to change.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        while (_untyped is { } number)
+        {
+            _untyped = null;
+            if (!_focused || _typed is not null)
+            {
+                return;
+            }
+
+            bool shown;
+            try
+            {
+                shown = await JS.InvokeAsync<bool>("tinapayan.showUntyped", _input, Untyped, number);
+            }
+            catch (JSException)
+            {
+                shown = false;
+            }
+
+            if (!shown || _typed is not null)
+            {
+                return;
+            }
+
+            if (!_focused)
+            {
+                // Left meanwhile, and drawn as it was before: a box of its own takes the place of the one the page wrote in.
+                if (Number != number)
+                {
+                    _box++;
+                    StateHasChanged();
+                }
+
+                return;
+            }
+
+            _shown = number;
+            _untyped = Number == number ? null : Number;
+        }
+    }
+
+    /// <summary>
+    /// Whether another record took the form's place while the box had the cursor, as TextField.IsGivenUp: nothing more
+    /// is taken from the box until the cursor comes back to it.
+    /// </summary>
+    private bool IsGivenUp()
+    {
+        if (_focused && Recorder is { } recorder && recorder.FormVersion != _form)
+        {
+            _shown = null;
+            _focused = false;
+            _givenUp = true;
+            _typed = null;
+            _box++;
+            _text = Number;
+            if (LandsOnLeave)
+            {
+                recorder.IsEditPending = false;
+            }
+        }
+
+        return _givenUp;
+    }
+
+    private void OnFocus()
+    {
+        if (ReadOnly)
+        {
+            return;
+        }
+
+        // The box keeps showing the number as it was drawn: a redraw now would overwrite the first keys typed. Its text is
+        // selected on the way in (app.js), so typing replaces it, and a typed thousands separator is read past.
+        _shown = null;
+        _focused = true;
+        _givenUp = false;
+        _form = Recorder?.FormVersion ?? 0;
+        Recorder?.BeginUndoStep();
+    }
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        if (IsGivenUp())
+        {
+            return;
+        }
+
+        _typed = e.Value?.ToString() ?? "";
+        var text = _typed.Trim();
+        if (LandsOnLeave)
+        {
+            // Nothing has reached the form yet, so Save is kept offered until the box is left.
+            if (Recorder is not null)
+            {
+                Recorder.IsEditPending = true;
+            }
+
+            return;
+        }
+
+        if (text.Length == 0 && IsNullable)
+        {
+            await SetAsync(null);
+        }
+        else if (Settled.IsMatch(text) && Parse(text) is { } typed && typed == Clamp(typed))
+        {
+            await SetAsync(typed);
+        }
+    }
+
+    private async Task OnChange(ChangeEventArgs e)
+    {
+        if (IsGivenUp())
+        {
+            return;
+        }
+
+        // A change raised with nothing typed since the box took the cursor, the box still holding the number as it was
+        // drawn (the Vim keys' Esc lands what's typed by raising one): the number stays as it is. Taken as typed, the
+        // rounded figure the box shows replaced it: 1,600 g of water shown as 13.3% became 1,596 g.
+        var value = e.Value?.ToString() ?? "";
+        if (_typed is null && value == Untyped)
+        {
+            return;
+        }
+
+        _typed = value;
+        var text = _typed.Trim();
+        if (text.Length == 0)
+        {
+            await SetAsync(IsNullable ? null : 0m);
+        }
+        else if (Parse(text) is { } typed)
+        {
+            await SetAsync(Clamp(typed));
+        }
+    }
+
+    private async Task OnBlur()
+    {
+        if (IsGivenUp() || !_focused)
+        {
+            return;
+        }
+
+        _shown = null;
+        _focused = false;
+        if (LandsOnLeave && Recorder is not null)
+        {
+            Recorder.IsEditPending = false;
+        }
+
+        Recorder?.EndUndoStep();
+        var number = Number;
+        var typed = _typed;
+        _typed = null;
+        if (typed is not null && typed != number && number == _text)
+        {
+            // The box holds what was typed, and the number to show is the very text last drawn (letters, a number too
+            // long, or the same number typed again): drawn as it is, nothing would be sent, and the box would go on
+            // showing what it didn't take. Drawn as typed first (Blazor draws the box as the handler yields), the number
+            // then replaces it.
+            _text = typed;
+            await Task.Yield();
+        }
+
+        _text = number;
+    }
+
+    private decimal Clamp(decimal value) => Math.Min(Math.Max(value, Min ?? decimal.MinValue), Max ?? decimal.MaxValue);
+
+    private static decimal? Parse(string text) =>
+        decimal.TryParse(text.Replace(",", ""), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) && Math.Abs(value) <= Largest
+            ? value
+            : null;
+
+    private async Task SetAsync(decimal? value)
+    {
+        if (value == Current)
+        {
+            return;
+        }
+
+        // A count's whole number as Convert.ChangeType made it (rounded to even, though the box takes no point).
+        var converted = value switch
+        {
+            null => default!,
+            { } count when IsWhole => (TValue)(object)Convert.ToInt32(count),
+            { } number => (TValue)(object)number,
+        };
+        await ValueChanged.InvokeAsync(converted);
+    }
+}

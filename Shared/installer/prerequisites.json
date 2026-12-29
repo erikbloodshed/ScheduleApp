@@ -1,0 +1,42 @@
+{
+  "prerequisites": [
+    {
+      "id": "WebView2",
+      "name": "Microsoft Edge WebView2 Runtime (bootstrapper)",
+      "file": "MicrosoftEdgeWebview2Setup.exe",
+      "url": "https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+      "signer": "Microsoft Corporation"
+    },
+    {
+      "id": "WebView2Offline",
+      "name": "Microsoft Edge WebView2 Runtime (x64, whole)",
+      "file": "MicrosoftEdgeWebView2RuntimeInstallerX64.exe",
+      "url": "https://go.microsoft.com/fwlink/?linkid=2124701",
+      "signer": "Microsoft Corporation"
+    },
+    {
+      "id": "DotNetRuntime",
+      "name": ".NET Runtime",
+      "version": "11.0.1",
+      "file": "dotnet-runtime-11.0.1-win-x64.exe",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/Runtime/11.0.1/dotnet-runtime-11.0.1-win-x64.exe",
+      "sha512": "3aec039b6633efe439110dcf97d869262660b523322c381f5517ebaeb7ce2287486dc1b66c9233af9ab6ae51d662da3bda696cd93ad3cf64ec1da2139979b8c8"
+    },
+    {
+      "id": "AspNetCoreRuntime",
+      "name": "ASP.NET Core Runtime",
+      "version": "11.0.1",
+      "file": "aspnetcore-runtime-11.0.1-win-x64.exe",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/11.0.1/aspnetcore-runtime-11.0.1-win-x64.exe",
+      "sha512": "d2818a55e775197fb8babfc028d05e94623f1a8a7816bd0fb31996d5a50cc861f0d0a7f79676c2ca1b95f5d541629296cdf29b2bd5aa9bdca7db8b42d7a10488"
+    },
+    {
+      "id": "PostgreSql",
+      "name": "PostgreSQL",
+      "version": "19.0-4",
+      "file": "postgresql-19.0-4-windows-x64.exe",
+      "url": "https://get.enterprisedb.com/postgresql/postgresql-19.0-4-windows-x64.exe",
+      "sha256": "2295d28cb6821e830dfd9593624e15dc178b3ce81a79fdc1e1daee5956f536ee"
+    }
+  ]
+}

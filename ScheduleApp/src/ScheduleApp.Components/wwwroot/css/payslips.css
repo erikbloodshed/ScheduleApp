@@ -1,0 +1,192 @@
+/* The payslips, previewed (Payroll/PayslipDialog) and printed: four to a Letter page, cut apart along the middle. A slip is a
+   quarter page, 4.25 by 5.5 inches, or, too long for one, a whole page. */
+.print-dialog .e-dlg-content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.print-pane {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.print-pane .button-row {
+    align-items: center;
+}
+
+.print-pane .caption {
+    margin: 0;
+}
+
+.print-stage {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px;
+    border: 1px solid var(--card-border);
+    border-radius: 4px;
+    background: var(--page-background);
+}
+
+.payslip-page {
+    width: 8.5in;
+    height: 11in;
+    margin: 0 auto 16px;
+    display: grid;
+    grid-template-columns: 4.25in 4.25in;
+    grid-template-rows: 5.5in 5.5in;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(76, 79, 105, 0.25);
+}
+
+.payslip-page.whole {
+    height: auto;
+    min-height: 11in;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+}
+
+.payslip {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 0.3in;
+    overflow: hidden;
+    color: #000;
+    font: 9pt/1.05 Consolas, "Courier New", monospace;
+}
+
+.payslip header {
+    padding-bottom: 3pt;
+    border-bottom: 1px dashed #000;
+    text-align: center;
+}
+
+.payslip-who {
+    display: flex;
+    justify-content: space-between;
+    gap: 8pt;
+    padding-top: 3pt;
+}
+
+.payslip-period {
+    padding-bottom: 3pt;
+    border-bottom: 1px dashed #000;
+}
+
+.payslip h4 {
+    margin: 3pt 0 0;
+    font-size: inherit;
+    font-weight: 700;
+}
+
+.payslip-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 8pt;
+    padding-left: 11pt;
+}
+
+.payslip-line > span:last-child:not(:first-child) {
+    flex: none;
+}
+
+.payslip-item {
+    padding-left: 22pt;
+}
+
+.payslip-total,
+.payslip-net {
+    padding-left: 0;
+    font-weight: 700;
+}
+
+.payslip-deductions {
+    margin-top: 6pt;
+    color: #d00;
+}
+
+.payslip-net {
+    margin-top: 6pt;
+    padding: 3pt 0;
+    border-top: 1px dashed #000;
+    border-bottom: 1px dashed #000;
+}
+
+.payslip footer {
+    margin-top: auto;
+    padding-top: 6pt;
+}
+
+.payslip-signature {
+    margin-top: 22pt;
+    padding-top: 2pt;
+    border-top: 1px dashed #000;
+    text-align: center;
+}
+
+.payslip-made {
+    margin-top: 8pt;
+    text-align: center;
+}
+
+@page {
+    size: 8.5in 11in;
+    margin: 0;
+}
+
+@media print {
+    html,
+    body {
+        height: auto;
+        background: #fff;
+    }
+
+    /* The preview alone: the window's shell under it goes, and so does its own frame, laid out as the page's own. */
+    .app-shell,
+    .no-print,
+    .print-dialog .e-dlg-header-content,
+    .e-dlg-overlay,
+    .e-toast-container,
+    .e-tooltip-wrap {
+        display: none !important;
+    }
+
+    .e-dlg-container:has(.print-dialog.e-popup-open),
+    .print-dialog.e-dialog,
+    .print-dialog .e-dlg-content,
+    .print-pane,
+    .print-stage {
+        position: static !important;
+        display: block !important;
+        width: auto !important;
+        height: auto !important;
+        max-width: none !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        transform: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #fff !important;
+    }
+
+    .payslip-page {
+        margin: 0;
+        box-shadow: none;
+        break-after: page;
+    }
+
+    .payslip-page:last-child {
+        break-after: auto;
+    }
+
+    .payslip {
+        print-color-adjust: exact;
+    }
+}

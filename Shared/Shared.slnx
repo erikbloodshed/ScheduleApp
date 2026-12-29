@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tinapayan.Shared.Components/Tinapayan.Shared.Components.csproj" />
+    <Project Path="src/Tinapayan.Shared.Core/Tinapayan.Shared.Core.csproj" />
+    <Project Path="src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
+    <Project Path="src/Tinapayan.Shared.Presentation/Tinapayan.Shared.Presentation.csproj" />
+    <Project Path="src/Tinapayan.Shared.Setup/Tinapayan.Shared.Setup.csproj" />
+    <Project Path="src/Tinapayan.Shared.Setup.All/Tinapayan.Shared.Setup.All.csproj" />
+    <Project Path="src/Tinapayan.Shared.Setup.Terminal/Tinapayan.Shared.Setup.Terminal.csproj" />
+    <Project Path="src/Tinapayan.Shared.Windows/Tinapayan.Shared.Windows.csproj" />
+  </Folder>
+  <Folder Name="/testing/">
+    <File Path="testing/HotReloadReruns.cs" />
+    <File Path="testing/Setup/FakeWindows.cs" />
+    <File Path="testing/TestRunSettings.cs" />
+    <File Path="testing/Tests.props" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Tinapayan.Shared.Components.Tests/Tinapayan.Shared.Components.Tests.csproj" />
+    <Project Path="tests/Tinapayan.Shared.Core.Tests/Tinapayan.Shared.Core.Tests.csproj" />
+    <Project Path="tests/Tinapayan.Shared.PageScripts.Tests/Tinapayan.Shared.PageScripts.Tests.csproj" />
+    <Project Path="tests/Tinapayan.Shared.Postgres.Tests/Tinapayan.Shared.Postgres.Tests.csproj" />
+    <Project Path="tests/Tinapayan.Shared.Presentation.Tests/Tinapayan.Shared.Presentation.Tests.csproj" />
+    <Project Path="tests/Tinapayan.Shared.Setup.Tests/Tinapayan.Shared.Setup.Tests.csproj" />
+  </Folder>
+</Solution>

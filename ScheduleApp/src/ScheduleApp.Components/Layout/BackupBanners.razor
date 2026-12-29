@@ -1,0 +1,45 @@
+@using ScheduleApp.Components.Pages.Settings
+@implements IDisposable
+@inject BackupWatchState Backups
+@inject AppStatus Status
+@inject SettingsSections Settings
+
+@* Across an administrator's window (BackupWatchState, docs/adr/0020): that ScheduleApp Server's backups have stopped or the newest
+   won't restore, until it's put right; and that every one is on the server's PC only, until a second folder is set, or
+   until the app starts again once it's closed. *@
+@if (Backups.Warning is { } warning)
+{
+    <div id="backup-banner" class="app-banner app-banner-text" role="alert">
+        <Icon Of="AppIcon.Warning" />
+        <span>@warning</span>
+    </div>
+}
+@if (Backups.NeedsCopyFolder && !Status.CopyFolderReminderClosed)
+{
+    <div id="copy-folder-banner" class="app-banner app-banner-reminder" role="status">
+        <Icon Of="AppIcon.Warning" />
+        <span class="app-banner-message">Backups are on the server only.</span>
+        <ActionButton Label="Set a Folder" Flat="true" OnClick="() => Settings.OpenAsync(SettingsPages.Backups)" />
+        <ActionButton Icon="AppIcon.Cancel" Flat="true" CssClass="app-banner-close" OnClick="Status.CloseCopyFolderReminder"
+                      Tooltip="Hide until restart" />
+    </div>
+}
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Backups.PropertyChanged += OnChanged;
+        Status.Changed += OnStatusChanged;
+        await Backups.RefreshAsync();
+    }
+
+    private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void OnStatusChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Backups.PropertyChanged -= OnChanged;
+        Status.Changed -= OnStatusChanged;
+    }
+}

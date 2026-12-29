@@ -1,0 +1,121 @@
+@implements IAsyncDisposable
+@inject WorkspaceState Workspace
+@inject IJSRuntime JS
+@inject Serilog.ILogger Logger
+
+@* The window's tabs (docs/adr/0022), each with its screen's name, the same whichever record it shows (its tooltip says which), and
+   the icon of the screen's module, the one showing marked. They look as a record view's own strip does in the other apps
+   (RecordTabStrip, whose styles they have): a dot for unsaved changes where the ✕ is, the ✕ coming back under the pointer. Ctrl+Tab
+   and Ctrl+Shift+Tab go through them, Ctrl+W closes the one showing, and Alt+Left and Alt+Right (a mouse's own buttons too) go back
+   and forward in it. With more than fit, two buttons after them scroll them (docs/adr/0022). The + opens a Home in another. *@
+@{
+    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    _redraws?.Drawn();
+    var tabs = Workspace.Tabs;
+}
+<nav @ref="_strip" class="workspace-tabs" aria-label="Open tabs" inert="@Inert">
+    <div class="workspace-tabs-view">
+        <div class="record-tabs">
+            @foreach (var tab in tabs)
+            {
+                <div @key="tab.Key" id="@(tab.IsShowing ? ShowingId : null)" data-title="@TooltipOf(tab)"
+                     class="record-tab @(tab.IsShowing ? "active" : null) @(tab.IsDirty ? "dirty" : null)">
+                    <a class="record-tab-link" href="@tab.Address" aria-label="@tab.FullTitle" aria-current="@(tab.IsShowing ? "page" : null)" @onclick="() => Workspace.Show(tab)" @onclick:preventDefault>
+                        <Icon Of="tab.Module.Icon" />
+                        <span>@tab.Title</span>
+                    </a>
+                    @if (WorkspaceState.CanClose(tabs))
+                    {
+                        <button type="button" class="record-tab-close" aria-label="Close @tab.FullTitle" @onclick="() => Workspace.CloseAsync(tab)">
+                            <span class="record-tab-dot" aria-hidden="true"></span>
+                            <Icon Of="AppIcon.Cancel" />
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    @* The page's: only it knows whether the tabs fit (workspace-tabs.js). From the keyboard, a tab gone to is scrolled to. *@
+    <div class="workspace-tabs-scroll" hidden>
+        <button type="button" class="titlebar-button titlebar-small-glyph" tabindex="-1" data-title="Scroll Left" aria-label="Scroll Left">
+            <Icon Of="AppIcon.ScrollLeft" />
+        </button>
+        <button type="button" class="titlebar-button titlebar-small-glyph" tabindex="-1" data-title="Scroll Right" aria-label="Scroll Right">
+            <Icon Of="AppIcon.ScrollRight" />
+        </button>
+    </div>
+    <button type="button" class="titlebar-button titlebar-small-glyph workspace-new-tab" data-title="New Tab" aria-label="New Tab" @onclick="Workspace.OpenHome">
+        <Icon Of="AppIcon.Add" />
+    </button>
+</nav>
+
+@code {
+    private const string ShowingId = "workspace-tab-showing";
+
+    private RedrawGate? _redraws;
+    private ElementReference _strip;
+    private (object? Key, string? Title) _scrolledTo;
+    private DotNetObjectReference<WorkspaceTabs>? _self;
+    private IJSObjectReference? _keys;
+    private bool _disposed;
+
+    /// <summary>Whether the tabs are out of reach: Settings is open over the screen.</summary>
+    [Parameter] public bool Inert { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _redraws = new RedrawGate(InvokeAsync, StateHasChanged);
+        Workspace.Changed += OnChanged;
+    }
+
+    // With more tabs than fit, the one showing is scrolled to as it comes to show, and as what's picked in it gives it a longer name.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && await JS.InvokeAsync<IJSObjectReference>("import", "./_content/ScheduleApp.Components/workspace-tabs.js") is { } script)
+        {
+            await script.InvokeVoidAsync("scrollTabs", _strip);
+            _self = DotNetObjectReference.Create(this);
+            _keys = await script.InvokeAsync<IJSObjectReference>("watchTabKeys", _self).KeepUnlessGoneAsync(() => _disposed);
+            await script.DisposeAsync();
+        }
+
+        var showing = Workspace.Tabs.FirstOrDefault(tab => tab.IsShowing);
+        if (!_scrolledTo.Equals((showing?.Key, showing?.Title)))
+        {
+            _scrolledTo = (showing?.Key, showing?.Title);
+            await JS.InvokeVoidAsync("tinapayan.scrollIntoView", ShowingId);
+        }
+    }
+
+    private static string TooltipOf(WorkspaceTab tab) =>
+        tab.IsDirty ? $"{tab.FullTitle} (unsaved changes)" : tab.FullTitle;
+
+    private void OnChanged() => _redraws?.Request();
+
+    /// <summary>Ctrl+Tab and Ctrl+Shift+Tab. The page puts the cursor back when it's false: the same tab shows.</summary>
+    [JSInvokable]
+    public Task<bool> StepFromKeyAsync(int by) => Logged(Workspace.StepAsync(by));
+
+    /// <summary>Ctrl+W, done once what the tab's form asks is answered. The page puts the cursor back when it's false: the tab stays.</summary>
+    [JSInvokable]
+    public Task<bool> CloseFromKeyAsync() => Logged(Workspace.CloseShowingAsync());
+
+    /// <summary>Alt+Left and Alt+Right, a mouse's Back and Forward, and the Vim keys' H and L.</summary>
+    [JSInvokable]
+    public Task<bool> StepHistoryFromKeyAsync(int by) => Logged(Workspace.StepHistoryAsync(by));
+
+    // A failure goes back to the page, which can only say it to its console.
+    private Task<bool> Logged(Task<bool> work)
+    {
+        work.Forget(Logger);
+        return work;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        Workspace.Changed -= OnChanged;
+        await _keys.StopAsync();
+        _self?.Dispose();
+    }
+}

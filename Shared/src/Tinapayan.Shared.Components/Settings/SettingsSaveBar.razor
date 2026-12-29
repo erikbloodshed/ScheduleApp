@@ -1,0 +1,25 @@
+@implements IDisposable
+@inject SettingsSections Sections
+
+@* A settings page's one Save and one Discard, at its foot however long the page is, usable while something on it has changed.
+   Drawing it is what has the page asked about before it's left (SettingsSections.Hold). *@
+<div class="settings-save-bar @(Form.HasUnsavedChanges ? "has-changes" : null)">
+    <span class="settings-save-state" role="status">@(Form.HasUnsavedChanges ? "Unsaved changes" : null)</span>
+    <CommandButton Command="Form.DiscardCommand" Icon="AppIcon.Cancel" Label="Discard" />
+    <SaveButton Command="Form.SaveCommand" Label="@SaveLabel" Tooltip="@SaveTooltip" />
+</div>
+
+@code {
+    private IDisposable? _held;
+
+    [Parameter, EditorRequired] public ISettingsForm Form { get; set; } = null!;
+
+    [Parameter] public string SaveLabel { get; set; } = "Save";
+
+    /// <summary>What Save does, where it does more than save.</summary>
+    [Parameter] public string? SaveTooltip { get; set; }
+
+    protected override void OnInitialized() => _held = Sections.Hold(Form);
+
+    public void Dispose() => _held?.Dispose();
+}

@@ -1,0 +1,35 @@
+@* A button that drops a short list of commands (New's arrow, Add Sub-Recipe, New Category, the sign-in panel's other
+   databases). The list closes once one of its commands is clicked. *@
+<SfDropDownButton @ref="_button" CssClass="@CssClass" Disabled="Disabled" AppendTo="@AppendTo" data-title="@Tooltip" aria-label="@Label">
+    <ChildContent>@Face</ChildContent>
+    <PopupContent>
+        <div class="drop-down-items" @onclick="Close">@ChildContent</div>
+    </PopupContent>
+</SfDropDownButton>
+
+@code {
+    private SfDropDownButton? _button;
+
+    /// <summary>What the button itself shows: a glyph, a label, or nothing beside its arrow.</summary>
+    [Parameter] public RenderFragment? Face { get; set; }
+
+    /// <summary>The commands in the list.</summary>
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+
+    [Parameter] public string? CssClass { get; set; }
+
+    [Parameter] public string? Tooltip { get; set; }
+
+    /// <summary>What a screen reader calls the button, when its face is only a glyph.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>
+    /// A selector for the element the list is drawn in; the page's body when null. The sign-in panel keeps its list inside
+    /// itself, as the lock lets keys through only there (tinapayan.lockKeys).
+    /// </summary>
+    [Parameter] public string? AppendTo { get; set; }
+
+    private void Close() => _button?.Toggle();
+}

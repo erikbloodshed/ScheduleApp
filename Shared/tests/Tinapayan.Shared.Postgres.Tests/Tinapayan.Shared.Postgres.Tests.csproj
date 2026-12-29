@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tinapayan.Shared.Postgres\Tinapayan.Shared.Postgres.csproj" />
+  </ItemGroup>
+
+</Project>

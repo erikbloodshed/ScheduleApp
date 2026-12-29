@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The repositories and the reads on PostgreSQL (docs/adr/0014), the punch clock's protocol against a clock of its own, and
+       the one-time import but for its SQL Server side. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ScheduleApp.Import\ScheduleApp.Import.csproj" />
+    <ProjectReference Include="..\..\src\ScheduleApp.Infrastructure\ScheduleApp.Infrastructure.csproj" />
+    <ProjectReference Include="..\ScheduleApp.Tests.Common\ScheduleApp.Tests.Common.csproj" />
+  </ItemGroup>
+</Project>

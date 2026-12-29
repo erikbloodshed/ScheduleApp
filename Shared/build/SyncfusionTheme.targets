@@ -1,0 +1,58 @@
+<Project>
+
+  <!-- An app's Syncfusion theme (docs/adr/0018-only-the-styles-an-app-can-use.md). The package's, tailwind3-lite.css,
+       styles every component Syncfusion makes: 5 MB of rules, which the rest of the page waited for as the window opened.
+       An app's Components project imports this, and its build makes syncfusion.css of it, served at
+       _content/<App>.Components/syncfusion.css, for the app's page to link: the same rules, without those for components
+       the app's packages don't have (SyncfusionTheme.cs). A package added or upgraded has it made again. -->
+  <UsingTask TaskName="MakeSyncfusionTheme" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)SyncfusionTheme.cs" />
+    </Task>
+  </UsingTask>
+
+  <!-- What it's made of: the theme, and what names the classes of the components the app's packages have, their stylesheets,
+       scripts and assemblies. Not Syncfusion's all-components script, which names every component's. A new version's files can
+       be older than the theme made of the last version's, so what it was made of is noted, and it's made again as that
+       changes. -->
+  <Target Name="FindSyncfusionFiles" DependsOnTargets="UpdateExistingPackageStaticWebAssets;ResolvePackageAssets">
+    <PropertyGroup>
+      <_SyncfusionThemeFolder>$(IntermediateOutputPath)syncfusion\</_SyncfusionThemeFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <_SyncfusionTheme Include="@(StaticWebAsset)" Condition="'%(SourceId)' == 'Syncfusion.Blazor.Themes' and '%(RelativePath)' == 'tailwind3-lite.css'" />
+      <_SyncfusionStylesheet Include="@(StaticWebAsset)" Condition="$([System.String]::Copy('%(RelativePath)').StartsWith('styles/tailwind3/'))" />
+      <_SyncfusionScript Include="@(StaticWebAsset)" Condition="$([System.String]::Copy('%(SourceId)').StartsWith('Syncfusion.Blazor.')) and '%(Extension)' == '.js' and '%(Filename)' != 'syncfusion-blazor.min'" />
+      <_SyncfusionAssembly Include="@(RuntimeCopyLocalItems)" Condition="$([System.String]::Copy('%(NuGetPackageId)').StartsWith('Syncfusion.Blazor.'))" />
+    </ItemGroup>
+    <Error Condition="'@(_SyncfusionTheme)' == ''" Text="Syncfusion.Blazor.Themes has no tailwind3-lite.css to make the app's theme of." />
+    <Error Condition="'@(_SyncfusionStylesheet)' == '' or '@(_SyncfusionScript)' == '' or '@(_SyncfusionAssembly)' == ''"
+           Text="The Syncfusion packages' stylesheets (styles/tailwind3), scripts or assemblies weren't found, to make the app's theme by." />
+    <MakeDir Directories="$(_SyncfusionThemeFolder)" />
+    <WriteLinesToFile File="$(_SyncfusionThemeFolder)made-of.txt" Lines="@(_SyncfusionTheme);@(_SyncfusionStylesheet);@(_SyncfusionScript);@(_SyncfusionAssembly)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="MakeAppsSyncfusionTheme" DependsOnTargets="FindSyncfusionFiles"
+          Inputs="$(_SyncfusionThemeFolder)made-of.txt;$(MSBuildThisFileFullPath);$(MSBuildThisFileDirectory)SyncfusionTheme.cs"
+          Outputs="$(_SyncfusionThemeFolder)syncfusion.css">
+    <MakeSyncfusionTheme Theme="@(_SyncfusionTheme)" Files="@(_SyncfusionStylesheet);@(_SyncfusionScript);@(_SyncfusionAssembly)" Output="$(_SyncfusionThemeFolder)syncfusion.css" />
+  </Target>
+
+  <!-- Given to the SDK as the stylesheets it makes itself are: a file of the library's, though it isn't in its wwwroot. -->
+  <Target Name="AddAppsSyncfusionTheme" AfterTargets="ResolveProjectStaticWebAssets" DependsOnTargets="MakeAppsSyncfusionTheme" Condition="'$(NoBuild)' != 'true'">
+    <ItemGroup>
+      <_AppsSyncfusionTheme Include="$(_SyncfusionThemeFolder)syncfusion.css" RelativePath="syncfusion.css" />
+      <FileWrites Include="$(_SyncfusionThemeFolder)made-of.txt;$(_SyncfusionThemeFolder)syncfusion.css" />
+    </ItemGroup>
+    <DefineStaticWebAssets CandidateAssets="@(_AppsSyncfusionTheme)" SourceType="Computed" SourceId="$(PackageId)" ContentRoot="$(_SyncfusionThemeFolder)" BasePath="$(StaticWebAssetBasePath)">
+      <Output TaskParameter="Assets" ItemName="_AppsSyncfusionThemeAsset" />
+    </DefineStaticWebAssets>
+    <DefineStaticWebAssetEndpoints CandidateAssets="@(_AppsSyncfusionThemeAsset)" ContentTypeMappings="@(StaticWebAssetContentTypeMapping)">
+      <Output TaskParameter="Endpoints" ItemName="StaticWebAssetEndpoint" />
+    </DefineStaticWebAssetEndpoints>
+    <ItemGroup>
+      <StaticWebAsset Include="@(_AppsSyncfusionThemeAsset)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

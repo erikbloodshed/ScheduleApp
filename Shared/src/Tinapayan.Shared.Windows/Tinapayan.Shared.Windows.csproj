@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The window of the shop's apps (docs/adr/0007-shared-components.md): a .NET MAUI window with the page's own title bar over a
+       WebView2, one copy of the app at a time, its file dialogs, printing and PDFs, and how it starts and ends. Windows only,
+       and nothing of an app's. -->
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <!-- The code LibraryImport writes for the calls into user32, dwmapi and comctl32 (SingleInstance, AppWindowChrome,
+         WindowsWindow), and the window's own handler of Windows' messages that comctl32 calls (WindowsWindow). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Its build files make the app's own list of Blazor modules (_framework/blazor.modules.json), which only the app may: from
+         here too, the two lists would be at one path. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" ExcludeAssets="build;buildMultitargeting;buildTransitive" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tinapayan.Shared.Components\Tinapayan.Shared.Components.csproj" />
+  </ItemGroup>
+
+</Project>

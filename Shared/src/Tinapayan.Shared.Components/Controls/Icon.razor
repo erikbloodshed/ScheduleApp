@@ -1,0 +1,12 @@
+@* One of the app's icons, from Bootstrap Icons (AppIcons picks which). It takes the size and colour of where it sits
+   (base.css's .glyph). *@
+<span class="@Css" aria-hidden="true"></span>
+
+@code {
+    [Parameter, EditorRequired] public AppIcon Of { get; set; }
+
+    /// <summary>Classes of its own, beside the glyph's: confirm-glyph, tree-menu-glyph.</summary>
+    [Parameter] public string? CssClass { get; set; }
+
+    private string Css => CssClass is null ? AppIcons.CssOf(Of) : AppIcons.CssOf(Of) + " " + CssClass;
+}

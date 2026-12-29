@@ -1,0 +1,20 @@
+@* A line of a list of ticks over a LineGrid (a value of LineFilter's, a column of LineColumnsList's): a check box and what it's
+   for, the whole line to click. It's drawn with Syncfusion's classes, not by its check box, which has a word with the page as
+   it's drawn: a filter's list can have 500. *@
+<div class="e-checkbox-wrapper">
+    <label>
+        <input type="checkbox" class="e-checkbox" checked="@IsTicked" @onchange="Toggled" @onclick:preventDefault="StaysTicked" />
+        <span class="e-frame e-icons @(IsTicked ? "e-check" : "")"></span><span class="e-label">@Label</span>
+    </label>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = null!;
+
+    [Parameter, EditorRequired] public bool IsTicked { get; set; }
+
+    /// <summary>Whether a click leaves it as it is: a tick that can't be taken off now.</summary>
+    [Parameter] public bool StaysTicked { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback Toggled { get; set; }
+}

@@ -1,0 +1,68 @@
+@using System.Globalization
+
+@* One payslip as it's printed and signed for. A line that comes to nothing shows all the same, as the shop's payslips have it. *@
+<article class="payslip">
+    <header>
+        <div class="payslip-company">@Company</div>
+        <div>PAYSLIP</div>
+    </header>
+    <div class="payslip-who"><span>@Result.EmployeeName</span><span>ID @Result.EmployeeId</span></div>
+    <div class="payslip-period">@PeriodText</div>
+    <h4>GROSS PAY</h4>
+    @foreach (var line in Result.ComputedGrossPay)
+    {
+        <div class="payslip-line"><span>@line.Label</span><span>@Amount(line.Amount)</span></div>
+    }
+    @foreach (var group in Result.GrossPayAdjustmentGroups)
+    {
+        @Lines(group)
+    }
+    <div class="payslip-line payslip-total"><span>Subtotal</span><span>@Amount(Result.TotalGrossPay)</span></div>
+    <div class="payslip-deductions">
+        <h4>DEDUCTIONS</h4>
+        @foreach (var line in Result.ComputedDeductions)
+        {
+            <div class="payslip-line"><span>@line.Label</span><span class="@(line.Waived ? "waived" : null)">@Amount(line.Amount)</span></div>
+        }
+        @foreach (var group in Result.DeductionAdjustmentGroups)
+        {
+            @Lines(group)
+        }
+        <div class="payslip-line payslip-total"><span>Subtotal</span><span>@Amount(Result.TotalDeductions)</span></div>
+    </div>
+    <div class="payslip-line payslip-net"><span>NET PAY</span><span>@Amount(Result.NetPay)</span></div>
+    <footer>
+        <div>Received by:</div>
+        <div class="payslip-signature">Name &amp; Signature</div>
+        <div class="payslip-made">Date Generated: @PrintedAt.ToString("MMMM d, yyyy hh:mm tt", CultureInfo.CurrentCulture)</div>
+    </footer>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public PayrollResult Result { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Company { get; set; } = null!;
+
+    [Parameter, EditorRequired] public DateTime PrintedAt { get; set; }
+
+    private string PeriodText => string.Format(
+        CultureInfo.CurrentCulture, Result.PeriodStart.Year == Result.PeriodEnd.Year ? "{0:MMMM d} - {1:MMMM d, yyyy}" : "{0:MMMM d, yyyy} - {1:MMMM d, yyyy}", Result.PeriodStart, Result.PeriodEnd);
+
+    private static RenderFragment Lines(PayrollAdjustmentGroup group) =>
+        @<text>
+            @if (group.SingleValueAmount is { } amount)
+            {
+                <div class="payslip-line"><span>@group.Type.ToText()</span><span>@Amount(amount)</span></div>
+            }
+            else if (group.Adjustments.Count > 0)
+            {
+                <div class="payslip-line"><span>@group.Type.ToText()</span></div>
+                @foreach (var line in group.Adjustments)
+                {
+                    <div class="payslip-line payslip-item"><span>@line.Description</span><span>@Amount(line.Amount)</span></div>
+                }
+            }
+        </text>;
+
+    private static string Amount(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture);
+}

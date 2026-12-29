@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The terminal side of the apps' setup (docs/adr/0003-one-setup.md): what it asks, what it says as it goes, and the run
+       from start to end (SetupProgram), over Tinapayan.Shared.Setup's rules and transaction. Each app's setup is an exe
+       that hands it an AppDescription. Compiled into a NativeAOT exe, as that project is. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console" />
+    <ProjectReference Include="..\Tinapayan.Shared.Setup\Tinapayan.Shared.Setup.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tinapayan.Shared.Setup.Tests" />
+  </ItemGroup>
+</Project>

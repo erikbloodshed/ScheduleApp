@@ -1,0 +1,48 @@
+@implements IDisposable
+@inject MainMenuState Menu
+@inject WorkspaceState Workspace
+
+@* The row over the screen: the Menu's button (MainMenu draws the Menu itself, under it), Back and Forward, then the
+   window's tabs. A locked window hasn't got it. *@
+@{
+    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    _redraws?.Drawn();
+}
+<div class="workspace-bar">
+    <button type="button" id="@MainMenu.ButtonId" class="titlebar-button menu-button" data-title="Menu (F10)" aria-label="Menu"
+            aria-haspopup="true" aria-expanded="@(Menu.IsOpen ? "true" : "false")" @onclick="Menu.Toggle">
+        <Icon Of="AppIcon.Menu" />
+    </button>
+    @* Through what the tab showing has shown (a record included), as Alt+Left and Alt+Right, and the Vim keys' H and L, go. *@
+    <button type="button" class="titlebar-button titlebar-small-glyph" data-title="Back (Alt+Left)" aria-label="Back"
+            disabled="@(!Workspace.CanGoBack)" @onclick="() => Workspace.StepHistoryAsync(-1)">
+        <Icon Of="AppIcon.Back" />
+    </button>
+    <button type="button" class="titlebar-button titlebar-small-glyph" data-title="Forward (Alt+Right)" aria-label="Forward"
+            disabled="@(!Workspace.CanGoForward)" @onclick="() => Workspace.StepHistoryAsync(1)">
+        <Icon Of="AppIcon.Forward" />
+    </button>
+    <WorkspaceTabs Inert="TabsInert" />
+</div>
+
+@code {
+    private RedrawGate? _redraws;
+
+    /// <summary>Whether the tabs are out of reach: Settings is open over the screen.</summary>
+    [Parameter] public bool TabsInert { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _redraws = new RedrawGate(InvokeAsync, StateHasChanged);
+        Menu.Changed += OnChanged;
+        Workspace.Changed += OnChanged;
+    }
+
+    private void OnChanged() => _redraws?.Request();
+
+    public void Dispose()
+    {
+        Menu.Changed -= OnChanged;
+        Workspace.Changed -= OnChanged;
+    }
+}

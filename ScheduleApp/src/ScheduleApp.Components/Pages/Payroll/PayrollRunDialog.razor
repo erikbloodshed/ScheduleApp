@@ -1,0 +1,69 @@
+@using System.Globalization
+@inherits ScreenBase<PayrollRunState>
+
+@* A new payroll in three steps, over the Payroll screen. *@
+<SfDialog Visible="State!.IsOpen" IsModal="true" Width="640px" Height="80vh" ShowCloseIcon="true" CloseOnEscape="true" CssClass="staff-dialog run-dialog">
+    <DialogEvents OnClose="() => Commands.Run(State!.CloseCommand)" />
+    <DialogTemplates>
+        <Header>New Payroll: @StepNames[State!.Step]</Header>
+        <Content>
+            <Tooltips>
+                @switch (State!.Step)
+                {
+                    case PayrollRunState.PeriodStep:
+                        <FormRow Label="Period"><PeriodPicker ID="run" Period="State.Period" /></FormRow>
+                        <FormRow Label="Name" For="run-label"><TextField ID="run-label" Value="@State.Label" ValueChanged="v => State!.Label = v ?? string.Empty" /></FormRow>
+                        break;
+                    case PayrollRunState.StaffStep:
+                        <StaffList ID="run-staff" Staff="State.Staff" />
+                        break;
+                    default:
+                        <div class="fill-scroll">
+                            <table class="sheet-table page-table">
+                                <thead><tr><th>Name</th><th class="number">Gross</th><th class="number">Deductions</th><th class="number">Net Pay</th></tr></thead>
+                                <tbody>
+                                    @foreach (var result in State.Results)
+                                    {
+                                        <tr @key="result.EmployeeId">
+                                            <td>@result.EmployeeName</td>
+                                            <td class="number">@Amount(result.TotalGrossPay)</td>
+                                            <td class="number">@Amount(result.TotalDeductions)</td>
+                                            <td class="number @(result.NetPay < 0 ? "below-zero" : null)">@Amount(result.NetPay)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th>Total</th>
+                                        <th class="number">@Amount(State.Results.Sum(r => r.TotalGrossPay))</th>
+                                        <th class="number">@Amount(State.Results.Sum(r => r.TotalDeductions))</th>
+                                        <th class="number">@Amount(State.Results.Sum(r => r.NetPay))</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        break;
+                }
+            </Tooltips>
+        </Content>
+    </DialogTemplates>
+    <DialogButtons>
+        <DialogButton Content="Back" Disabled="!State!.BackCommand.CanExecute()" OnClick="() => Commands.Run(State!.BackCommand)" />
+        @if (State.Step == PayrollRunState.ReviewStep)
+        {
+            <DialogButton Content="Save Payroll" IsPrimary="true" Disabled="!State.SaveCommand.CanExecute()" OnClick="() => Commands.Run(State!.SaveCommand)" />
+        }
+        else
+        {
+            <DialogButton Content="Next" IsPrimary="true" Disabled="!State.NextCommand.CanExecute()" OnClick="() => Commands.Run(State!.NextCommand)" />
+        }
+    </DialogButtons>
+</SfDialog>
+
+@code {
+    private static readonly string[] StepNames = ["Period", "Employees", "Review"];
+
+    protected override ScreenCommand? LoadCommand => null;
+
+    private static string Amount(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+}

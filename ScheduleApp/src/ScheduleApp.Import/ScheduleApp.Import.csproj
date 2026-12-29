@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The one-time copy of the earlier ScheduleApp's SQL Server database into this one's (docs/import.md). Run by hand on the
+       server's PC, once; nothing else uses it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ScheduleApp.Infrastructure\ScheduleApp.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScheduleApp.Infrastructure.Tests" />
+  </ItemGroup>
+</Project>

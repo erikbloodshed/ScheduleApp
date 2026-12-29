@@ -1,0 +1,97 @@
+@page "/home"
+@page "/home/{Number:int}"
+@using System.Globalization
+@using ScheduleApp.Components.Layout
+@inherits ScreenBase<HomeState>
+@implements IReloadsOnChanges
+@inject IServiceProvider Provider
+@inject MainMenuState Menu
+@inject CurrentUserState CurrentUser
+@inject Serilog.ILogger Logger
+
+<PageTitle>Home · ScheduleApp</PageTitle>
+
+@* Home, the first screen: shortcuts to what's used most, each in its module's colour (AppMenu's entries with OnHome), then
+   the last days' attendance that needs a look, and the punch clocks. Each only for whoever may see it. What's picked takes
+   the place of this Home in its tab (WorkspaceState). *@
+<div class="home">
+    <nav class="home-shortcuts" aria-label="Shortcuts">
+        @foreach (var (module, entry) in Shortcuts)
+        {
+            <button @key="entry" type="button" class="home-shortcut @module.Tint" @onclick="() => Menu.ChooseAsync(entry)">
+                <Icon Of="entry.Icon" />
+                <span>@entry.Label</span>
+            </button>
+        }
+    </nav>
+    <div class="home-tables">
+        @if (State!.CanSeeAttendance)
+        {
+            <section class="card home-to-check">
+                <h2 class="section-header">To Check, Last @HomeState.Days Days</h2>
+                <div class="table-card-lines">
+                    <LineGrid TRow="AttendanceSummary" Items="State.ToCheck" Columns="ToCheckColumns" ReadOnly="true" RowHeaders="false" Fills="true" DoubleClick="day => Punches.OpenAsync(day.EmployeeId, day.ShiftDate)" />
+                </div>
+            </section>
+        }
+        @if (State.CanSeeClocks)
+        {
+            <section class="card">
+                <h2 class="section-header">Punch Clocks</h2>
+                <div class="table-card-lines">
+                    <LineGrid TRow="ConnectedClock" Items="State.Clocks" Columns="ClockColumns" ReadOnly="true" RowHeaders="false" Fills="true" />
+                </div>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<LineColumn<AttendanceSummary>> ToCheckColumns =
+    [
+        new("Name", s => s.EmployeeName),
+        new("Date", s => s.ShiftDate) { CssClass = "col-date", Format = "ddd, MMM d" },
+        new("Clock In", s => s.ClockIn) { CssClass = "col-time", Format = "h:mm tt" },
+        new("Clock Out", s => s.ClockOut) { CssClass = "col-time", Format = "h:mm tt" },
+        new("Status", s => s.Status.ToText()) { CssClass = "col-status", Show = s => @<span class="@StatusCss.Of(s.Status)">@s.Status.ToText()</span> },
+    ];
+
+    private static readonly IReadOnlyList<LineColumn<ConnectedClock>> ClockColumns =
+    [
+        new("Clock", c => c.SerialNumber),
+        new("Last Seen", c => c.LastSeenAt) { CssClass = "col-when", Format = "MMM d, h:mm tt" },
+        new("Punches", c => c.PunchesReceived) { CssClass = "col-hours", IsNumber = true, Format = "N0" },
+    ];
+
+    /// <summary>Which of the Home tabs it is, by its address; every one shows the same.</summary>
+    [Parameter] public int? Number { get; set; }
+
+    [Inject] private PunchDayState Punches { get; set; } = null!;
+
+    private IEnumerable<(MenuModule Module, MenuEntry Entry)> Shortcuts =>
+        AppMenu.Modules.SelectMany(module => module.Groups.SelectMany(group => group).Select(entry => (Module: module, Entry: entry)))
+            .Where(shortcut => shortcut.Entry.OnHome && shortcut.Entry.IsListed(Provider));
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+        [ChangeArea.Punches, ChangeArea.Schedule, ChangeArea.Employees, ChangeArea.Settings, ChangeArea.PunchClocks];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // The same user, unlocking the window, may come back with other rights: the page stays, with other shortcuts and tables.
+        CurrentUser.Changed += OnUserChanged;
+        AddSubscription(System.Reactive.Disposables.Disposable.Create(() => CurrentUser.Changed -= OnUserChanged));
+    }
+
+    private void OnUserChanged() => InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        if (CurrentUser.User is not null)
+        {
+            await State!.LoadCommand.ExecuteAsync();
+        }
+    }).Forget(Logger);
+}

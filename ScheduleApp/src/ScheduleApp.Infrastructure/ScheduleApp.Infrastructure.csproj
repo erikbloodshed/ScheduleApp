@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- EF Core on PostgreSQL, the Dapper reads, and the repositories: ScheduleApp Server's alone (docs/adr/0008). -->
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Ini" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScheduleApp.Infrastructure.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Postgres\Tinapayan.Shared.Postgres.csproj" />
+    <ProjectReference Include="..\ScheduleApp.Domain\ScheduleApp.Domain.csproj" />
+    <ProjectReference Include="..\ScheduleApp.ApplicationCore\ScheduleApp.ApplicationCore.csproj" />
+  </ItemGroup>
+</Project>

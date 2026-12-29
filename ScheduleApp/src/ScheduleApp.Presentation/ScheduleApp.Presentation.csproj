@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The screens' state classes, with no UI framework: the app's Blazor screens (ScheduleApp.Components) draw them.
+       Keep MAUI, Blazor and Syncfusion out of it, so they're tested without a window (Presentation.Tests). -->
+  <ItemGroup>
+    <PackageReference Include="DynamicData" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="System.Reactive" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Presentation\Tinapayan.Shared.Presentation.csproj" />
+    <ProjectReference Include="..\ScheduleApp.ApplicationCore\ScheduleApp.ApplicationCore.csproj" />
+    <ProjectReference Include="..\ScheduleApp.UseCases\ScheduleApp.UseCases.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScheduleApp.Presentation.Tests" />
+  </ItemGroup>
+</Project>

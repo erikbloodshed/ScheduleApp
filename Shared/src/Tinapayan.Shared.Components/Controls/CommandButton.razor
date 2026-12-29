@@ -1,0 +1,33 @@
+@* A button bound to a screen state's command: enabled while the command can run, and running it on a click. The screen
+   redraws it when the command's CanExecute changes (ScreenBase). *@
+<SfButton CssClass="@Css" Disabled="@(!Command.CanExecute())" @onclick="RunAsync" data-title="@Tooltip" aria-label="@(Label is null ? Tooltip : null)" IsPrimary="Primary">
+    @if (Icon is { } icon)
+    {
+        <Icon Of="icon" />
+    }
+    @if (Label is not null)
+    {
+        <span class="command-label">@Label</span>
+    }
+</SfButton>
+
+@code {
+    [Parameter, EditorRequired] public ScreenCommand Command { get; set; } = null!;
+
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>The icon before the label.</summary>
+    [Parameter] public AppIcon? Icon { get; set; }
+
+    [Parameter] public bool Primary { get; set; }
+
+    [Parameter] public bool Flat { get; set; }
+
+    [Parameter] public string? Tooltip { get; set; }
+
+    [Parameter] public string? CssClass { get; set; }
+
+    private string Css => string.Join(' ', new[] { Flat ? "e-flat" : null, Label is null ? "icon-only" : null, CssClass }.Where(c => c is not null));
+
+    private Task RunAsync() => Commands.Run(Command);
+}

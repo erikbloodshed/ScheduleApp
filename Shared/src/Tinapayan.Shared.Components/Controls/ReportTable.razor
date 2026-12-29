@@ -1,0 +1,55 @@
+@typeparam TRow where TRow : class
+@using Tinapayan.Shared.Core.Interfaces
+@implements IReportTable
+@inject IViewStateStore ViewState
+
+@* A report's table (an app's Reports): a LineGrid only to read, its rows ruled on to the card's foot, which draws the ones in
+   view, as a report can have thousands. A heading clicked sorts it, a funnel filters it and a list hides its columns
+   (ColumnsList), and all three are as they were left. What an app saves or prints of it is as it's shown: every line its
+   filters leave, in its order, and only the columns showing. *@
+<div class="table-card-lines report-lines @CssClass">
+    <LineGrid @ref="_grid" TRow="TRow" Items="Rows" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" RowHeight="RowHeight"
+              DoubleClick="Open" Layout="_layout" LayoutChanged="layout => ViewState.WriteList(Key, layout)" ColumnsList="@ColumnsList"
+              SelectedItems="SelectedItems" SelectedItemsChanged="SelectedItemsChanged" />
+</div>
+
+@code {
+    private LineGrid<TRow>? _grid;
+    private IReadOnlyList<string>? _layout;
+
+    [Parameter, EditorRequired] public TableRows<TRow> Rows { get; set; } = null!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<LineColumn<TRow>> Columns { get; set; } = null!;
+
+    /// <summary>What its order, filters and hidden columns are filed under, between visits.</summary>
+    [Parameter, EditorRequired] public string Key { get; set; } = null!;
+
+    /// <summary>The class its columns' widths go by.</summary>
+    [Parameter, EditorRequired] public string CssClass { get; set; } = null!;
+
+    /// <summary>How high a row is, in pixels: <c>--control-height</c>, or the app's own <c>--line-row</c>.</summary>
+    [Parameter] public float RowHeight { get; set; } = 24f;
+
+    /// <summary>A line double-clicked: what opens it.</summary>
+    [Parameter] public EventCallback<TRow> Open { get; set; }
+
+    /// <summary>The id for the list of its columns to show or hide, which the button that opens it has (ActionButton's Opens); none for no list.</summary>
+    [Parameter] public string? ColumnsList { get; set; }
+
+    /// <summary>The lines picked, for a report where several can be (LineGrid's SelectedItems); null for one with none to pick.</summary>
+    [Parameter] public IReadOnlyList<TRow>? SelectedItems { get; set; }
+
+    [Parameter] public EventCallback<IReadOnlyList<TRow>> SelectedItemsChanged { get; set; }
+
+    protected override void OnInitialized() => _layout = ViewState.ReadList(Key);
+
+    public byte[] Workbook(string title) => _grid!.Workbook(title);
+
+    /// <summary>The lines as they're shown: those its filters leave, in its order, drawn or not.</summary>
+    public IReadOnlyList<TRow> LinesShown() => _grid!.LinesShown();
+
+    IReadOnlyList<ILineColumn> IReportTable.Columns => _grid!.ColumnsShown;
+
+    public IReadOnlyList<IReadOnlyList<string>> Cells() =>
+        [.. LinesShown().Select(row => (IReadOnlyList<string>)[.. _grid!.ColumnsShown.Select(column => column.TextOf(row) ?? "")])];
+}

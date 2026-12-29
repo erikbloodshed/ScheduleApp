@@ -1,0 +1,8 @@
+<Project>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- TUnit, AwesomeAssertions and the test run's settings, for every project whose name ends in .Tests. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../Shared/testing/Tests.props" />
+
+</Project>

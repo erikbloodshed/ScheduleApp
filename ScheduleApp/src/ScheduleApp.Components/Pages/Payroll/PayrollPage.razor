@@ -1,0 +1,92 @@
+@page "/payroll"
+@using System.Globalization
+@inherits ScreenBase<PayrollState>
+@implements IReloadsOnChanges
+@inject WorkbookDialogs Workbooks
+@inject PayslipPreview Payslips
+
+<PageTitle>Payroll · ScheduleApp</PageTitle>
+
+@* A payroll group: who's in it with their net pay, down the left, and the payslip of the one picked, typed in where a line
+   isn't worked out. *@
+<div class="payroll-screen">
+    <section class="card payroll-bar">
+        <PickField ID="payroll-group" TItem="PayrollGroup" Items="State!.Groups" TextOf="g => g.Label" Value="State.Group" ValueChanged="g => State!.OpenGroupAsync(g)" Placeholder="Pick a payroll" CssClass="payroll-pick" />
+        @if (State.Group is { } shown)
+        {
+            <span class="caption">@shown.From.ToString(DateField.Format, CultureInfo.CurrentCulture) to @shown.To.ToString(DateField.Format, CultureInfo.CurrentCulture), made by @shown.CreatedBy</span>
+        }
+        <span class="titlebar-fill"></span>
+        <CommandButton Command="State.PrintAllCommand" Icon="AppIcon.Print" Label="Print Payslips" />
+        <CommandButton Command="State.ExportCommand" Icon="AppIcon.ExportToExcel" Label="Excel" />
+        @if (State.MayEdit)
+        {
+            <CommandButton Command="State.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete this payroll" />
+            <CommandButton Command="State.NewCommand" Icon="AppIcon.Add" Label="New Payroll" Primary="true" />
+        }
+    </section>
+
+    @if (State.Group is null)
+    {
+        <section class="card"><p class="caption">@(State.Groups.Count == 0 ? "No payroll yet. New Payroll starts one." : "Pick a payroll above to see its payslips.")</p></section>
+    }
+    else
+    {
+        <div class="card-wrap">
+            <section class="card list-card users-list">
+                <div class="button-row">
+                    <h2 class="section-header">@(State.Results.Count == 1 ? "1 Employee" : $"{State.Results.Count} Employees")</h2>
+                    <span class="titlebar-fill"></span>
+                    @if (State.MayEdit)
+                    {
+                        <CommandButton Command="State.AddStaffCommand" Icon="AppIcon.Add" Label="Add" />
+                    }
+                </div>
+                <div class="sheet-scroll payroll-columns">
+                    <div class="sheet-head"><span>Name</span><span>Net Pay</span></div>
+                    <ul class="plain-list sheet-body">
+                        @foreach (var result in State.Results)
+                        {
+                            <li @key="result.EmployeeId">
+                                <button type="button" class="list-pick @(State.Slip?.Result.EmployeeId == result.EmployeeId ? "active" : null)" @onclick="() => State!.Pick(result)">
+                                    <span class="sheet-cell">@result.EmployeeName</span>
+                                    <span class="sheet-cell amount @(result.NetPay < 0 ? "below-zero" : null)">@Amount(result.NetPay)</span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <p class="payroll-total"><span>Total</span><strong>@Amount(State.Results.Sum(r => r.NetPay))</strong></p>
+            </section>
+
+            @if (State.Slip is { } slip)
+            {
+                <PayslipForm @key="slip.Result.EmployeeId" State="State" Slip="slip" />
+            }
+        </div>
+    }
+</div>
+
+<PayrollNewcomersDialog />
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+        [ChangeArea.PayrollGroups, ChangeArea.Payroll, ChangeArea.Punches, ChangeArea.Schedule, ChangeArea.Holidays, ChangeArea.Employees, ChangeArea.Settings];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.SaveWorkbook.RegisterHandler(async i =>
+            i.SetOutput(await Workbooks.SaveAsync($"Payroll_{i.Input.Group.From:yyyy-MM-dd}_to_{i.Input.Group.To:yyyy-MM-dd}", () => PayrollWorkbook.Build(i.Input)))));
+        AddSubscription(State.ShowPayslips.RegisterHandler(i =>
+        {
+            Payslips.Show(i.Input);
+            i.SetOutput(true);
+            return Task.CompletedTask;
+        }));
+    }
+
+    private static string Amount(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+}

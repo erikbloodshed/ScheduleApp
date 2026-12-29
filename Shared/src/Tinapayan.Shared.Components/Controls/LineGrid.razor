@@ -1,0 +1,824 @@
+@typeparam TRow where TRow : class
+@using System.Collections.ObjectModel
+@using System.Globalization
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* A table of lines typed straight into (Purchase Cost Setup, a BOM, a recipe's sections): every cell
+   a field bound to its row, grid lines both ways, and a row header showing the line picked (the one Remove takes).
+   Under the lines, the add rows (one, or BlankRows of them, as a spreadsheet's empty rows): drafts made by the screen
+   state's factory (NewItem). Only the first takes typing, and only once the line above it lets it (OpensAddRow: a
+   purchase order's line has its item first, as inFlow's), so no row is passed by and the lines have no gaps: the rows
+   under it are drawn but closed (inert), and a click on one puts the cursor where typing goes next (app.js), in the row
+   marked next-input, as the Vim keys' o does. The moment anything is typed into the add row it joins the lines, and a
+   new draft makes the count up at the bottom. A draft left untouched is never added. Where the order
+   matters, a line is dragged by its row header to its new place, as one undo step: with the pointer, by app.js's
+   watchLineDrag, since the Windows web view never hands the page the browser's own drag and drop. Insert Line, or the
+   Insert key while the table has the cursor, puts a blank line in above the one picked, or at the bottom with none,
+   and its first cell takes the cursor. Rows the screen draws above the lines (Leading) aren't lines: what's already done,
+   in the lines' columns (an order's posted receipts above the lines still to receive). Clicking one picks no line, and
+   Insert Line doesn't count it. The table is marked typed-into: as a spreadsheet's, its rows show a picker's arrow and
+   an empty tick only on the row in use (base.css), where a table with only the lines' look (a list to tick) shows them all.
+   A table that takes no typing (ReadOnly) has no add rows, unless it keeps them (ClosedRows): then they're all drawn
+   closed, so a tab that can't be typed into yet keeps the look of the one beside it that can. A table only to read
+   (RowHeaders false: an item's Movement History) leaves the row header out: it has no line to pick, move or remove.
+   A table given its Columns (LineColumn) in place of Header and Row draws them itself, one way to type into and one to
+   read: a column's box while it takes typing, its value as text while it doesn't (ReadOnly). Taking none, it also sorts
+   by a click on a heading: up, down, then back to the lines' own order; and it filters from the funnel in the heading of a
+   column that Filters (LineFilter). Only what's drawn is sorted and filtered, never Items, whose order is saved; a table
+   that takes typing shows them all, in it. Its columns can be hidden, from a list that a button on the page opens
+   (ColumnsList), and several of its lines picked (SelectedItems). Its order, filters and hidden columns can be kept between
+   visits (Layout). It can fill its box with empty rows to the foot (Fills), draw only the rows in view of a long list
+   (RowHeight), open a line by a double-click (DoubleClick), and give its lines as they're shown (LinesShown), as an Excel
+   sheet or workbook too (Sheet, Workbook). *@
+<table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "") @(Fills ? "fills" : "") @(DrawsInView ? "rows-in-view" : "") @(PicksSeveral ? "picks-several" : "")"
+       aria-rowcount="@(DrawsInView ? Lines.Count + 1 : null)" @onkeydown="OnKeyDownAsync">
+    <thead>
+        <tr>
+            @if (RowHeaders)
+            {
+                <th class="row-header"></th>
+            }
+            @if (Columns is null)
+            {
+                @Header
+            }
+            else
+            {
+                @foreach (var column in ColumnsShown)
+                {
+                    <th @key="column.Key" class="@HeadingClass(column)" data-title="@column.Tooltip" aria-sort="@SortOf(column)">
+                        @if (IsSortable)
+                        {
+                            <button type="button" class="sort-heading" @onclick="() => SortByAsync(column)">@column.Title<span class="sort-arrow">@(IsSortedBy(column) ? _view.IsReversed ? "▾" : "▴" : null)</span></button>
+                            @if (column.Filters)
+                            {
+                                @FunnelOf(column, _view.FilterOf(column.Key).LeavesLinesOut, _filtering == column.Key)
+                            }
+                        }
+                        else
+                        {
+                            @column.Title
+                        }
+                    </th>
+                }
+            }
+        </tr>
+    </thead>
+    <tbody @ref="_rows">
+        @Leading
+        @* The lines and the drafts in one keyed list: when a draft joins the lines it keeps its row, and so the cursor
+           stays in the cell being typed into. *@
+        @{
+            var isOpen = IsAddRowOpen;
+            var next = NextInput(isOpen);
+            var (from, to) = LinesToDraw();
+            var at = from;
+        }
+        @if (from > 0)
+        {
+            @SpaceFor(from, "space-above")
+        }
+        @foreach (var (row, draftAt) in _drawn)
+        {
+            at++;
+            var isDraft = draftAt >= 0;
+            var isClosed = isDraft && (ReadOnly || draftAt > 0 || !isOpen);
+            var events = EventsOf(row);
+            @* Keyed by its handlers, one to a row, not by the row itself: two lines of a report can be equal records. One only to
+               read can have the cursor itself, by a click or the Vim keys, as it may have nothing else that can. *@
+            <tr @key="events" class="@(isDraft ? "add-row" : "") @(ReferenceEquals(row, next) ? "next-input" : "") @(ReferenceEquals(row, SelectedItem) || _picked.Contains(row) ? "selected" : "")"
+                aria-rowindex="@(DrawsInView ? at + 1 : null)" inert="@isClosed" tabindex="@(IsSortable ? -1 : null)" @onfocusin="events.Focus" @onclick="events.Click" @ondblclick="events.Open">
+                @if (RowHeaders)
+                {
+                    <td class="row-header" data-drag="@(Reorderable && !isDraft ? "true" : null)">
+                        @* The add row is marked while it takes typing; the closed ones are plain empty rows. *@
+                        @if (isDraft)
+                        {
+                            if (!isClosed)
+                            {
+                                <Icon Of="AppIcon.Add" />
+                            }
+                        }
+                        else if (ReferenceEquals(row, SelectedItem))
+                        {
+                            <Icon Of="AppIcon.CurrentRow" />
+                        }
+                        else if (Reorderable)
+                        {
+                            <Icon Of="AppIcon.DragHandle" CssClass="drag-handle" />
+                        }
+                    </td>
+                }
+                @if (Columns is null)
+                {
+                    @Row?.Invoke(row)
+                }
+                else
+                {
+                    @foreach (var column in ColumnsShown)
+                    {
+                        @CellOf(column, row)
+                    }
+                }
+            </tr>
+        }
+        @if (to < Lines.Count)
+        {
+            @SpaceFor(Lines.Count - to, "space-below")
+        }
+        @if (Fills)
+        {
+            @* The rest of the box: one row as tall as what's left, ruled a line a row (base.css). *@
+            <tr class="fill-row" inert aria-hidden="true">@EmptyCells</tr>
+        }
+    </tbody>
+</table>
+@if (IsSortable && Columns!.FirstOrDefault(c => c.Filters && c.Key == _filtering) is { } filtered)
+{
+    <LineFilter @key="filtered.Key" ID="@FilterId" Title="@filtered.Title" Values="_filterValues" Filter="_view.FilterOf(filtered.Key)"
+                FilterChanged="filter => FilterAsync(filtered, filter)" Closed="() => CloseFilter(filtered.Key)" />
+}
+@if (HidesColumns)
+{
+    <LineColumnsList ID="@ColumnsList" Columns="[.. Columns!.Where(c => !c.AlwaysShows)]" Hidden="_view.Hidden" HiddenChanged="HideAsync" />
+}
+
+@code {
+    private readonly string _id = "line-grid-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference _table;
+    private ElementReference _rows;
+
+    /// <summary>The add rows' drafts, top to bottom: none for a table without add rows.</summary>
+    private readonly List<TRow> _drafts = [];
+    private Drops? _drops;
+    private DotNetObjectReference<Drops>? _dropsReference;
+
+    /// <summary>The page's watch on the row headers' drags (app.js's watchLineDrag), let go with the table.</summary>
+    private IJSObjectReference? _dragWatch;
+
+    // A long table's rows in view (RowHeight), as the page's watch on them says (app.js's watchRows).
+    private readonly RowsInView _inView = new();
+    private Views? _views;
+    private DotNetObjectReference<Views>? _viewsReference;
+    private IJSObjectReference? _rowsWatch;
+    private bool _disposed;
+
+    /// <summary>The line just inserted, whose first cell takes the cursor once it's drawn.</summary>
+    private int? _focusRow;
+
+    // Each line's handlers, made the first time it's drawn: made afresh on every drawing, each would be a new handler the
+    // page swaps in, for every line, each time anything on the screen changes (ASP.NET Core's rendering guidance: avoid
+    // recreating delegates for many repeated elements). A line that's gone loses its own after the next drawing.
+    private readonly Dictionary<object, RowEvents> _rowEvents = new(ReferenceEqualityComparer.Instance);
+
+    // A drag is the page's own (watchLineDrag), so a row's handlers are its pick and its double-click. The cursor picks the row
+    // it comes to as a click does, but where several can be picked: there it'd leave one of them picked as it came back to the
+    // window. With no handler for it, the table isn't drawn again either.
+    private sealed class RowEvents(EventCallback focus, Func<MouseEventArgs, Task> click, Func<Task> open)
+    {
+        public EventCallback Focus { get; } = focus;
+
+        public Func<MouseEventArgs, Task> Click { get; } = click;
+
+        public Func<Task> Open { get; } = open;
+    }
+
+    private RowEvents EventsOf(TRow row)
+    {
+        if (!_rowEvents.TryGetValue(row, out var events))
+        {
+            events = PicksSeveral
+                ? new RowEvents(default, e => PickAsync(row, e), () => OpenPickedAsync(row))
+                : new RowEvents(EventCallback.Factory.Create(this, () => SelectAsync(row)), _ => SelectAsync(row),
+                    () => IsDraft(row) ? Task.CompletedTask : DoubleClick.InvokeAsync(row));
+            _rowEvents[row] = events;
+        }
+
+        return events;
+    }
+
+    private void ForgetGoneRows()
+    {
+        if (_rowEvents.Count <= _drawn.Count)
+        {
+            return;
+        }
+
+        HashSet<object> drawn = new(ReferenceEqualityComparer.Instance);
+        foreach (var (row, _) in _drawn)
+        {
+            drawn.Add(row);
+        }
+
+        foreach (var gone in _rowEvents.Keys.Where(row => !drawn.Contains(row)).ToList())
+        {
+            _rowEvents.Remove(gone);
+        }
+    }
+
+    [Parameter, EditorRequired] public ObservableCollection<TRow> Items { get; set; } = null!;
+
+    /// <summary>The screen state's factory for the add rows' drafts (NewBrandPriceRow, NewUnitRow, NewBomLine); none for no add row.</summary>
+    [Parameter] public Func<TRow>? NewItem { get; set; }
+
+    /// <summary>
+    /// How many add rows wait under the lines, as a spreadsheet's empty rows (a purchase order's ten): one to start with,
+    /// and never fewer.
+    /// </summary>
+    [Parameter] public int BlankRows { get; set; } = 1;
+
+    /// <summary>
+    /// Whether a row has nothing typed in it yet, where the screen itself changes the draft (a composite's Products table
+    /// prices its add row as costs arrive): a draft still blank after a change doesn't join the lines.
+    /// </summary>
+    [Parameter] public Func<TRow, bool>? IsBlank { get; set; }
+
+    /// <summary>
+    /// Whether the last line lets the add row under it take typing: a purchase order's once it has its item, as inFlow's,
+    /// so no line is passed by without one. None given, any line does.
+    /// </summary>
+    [Parameter] public Func<TRow, bool>? OpensAddRow { get; set; }
+
+    [Parameter] public TRow? SelectedItem { get; set; }
+
+    [Parameter] public EventCallback<TRow?> SelectedItemChanged { get; set; }
+
+    /// <summary>
+    /// The lines picked, in place of <see cref="SelectedItem"/>, of a table only to read where several can be: null where they
+    /// can't. A click picks a line alone, or none once it's the only one picked; with Ctrl it picks or unpicks it beside the
+    /// others; with Shift it picks every line from the last one clicked. One that a filter leaves out is picked no more.
+    /// </summary>
+    [Parameter] public IReadOnlyList<TRow>? SelectedItems { get; set; }
+
+    [Parameter] public EventCallback<IReadOnlyList<TRow>> SelectedItemsChanged { get; set; }
+
+    /// <summary>The headings' cells, for a table that draws its own (with Row); one given its Columns has none.</summary>
+    [Parameter] public RenderFragment? Header { get; set; }
+
+    /// <summary>A line's cells, for a table that draws its own (with Header); one given its Columns has none.</summary>
+    [Parameter] public RenderFragment<TRow>? Row { get; set; }
+
+    /// <summary>
+    /// The columns, for the table to draw, sort and export by, each with a key of its own; in place of Header and Row.
+    /// </summary>
+    [Parameter] public IReadOnlyList<LineColumn<TRow>>? Columns { get; set; }
+
+    /// <summary>
+    /// The id for the list of the columns to show or hide, for the button on the page that opens it (ActionButton's Opens); none
+    /// for a table that shows them all. For a table only to read, given its Columns.
+    /// </summary>
+    [Parameter] public string? ColumnsList { get; set; }
+
+    /// <summary>
+    /// Whether empty rows go on down to the foot of the box the table is in, whatever its height, which has to be one of its
+    /// own (table-card-lines in a tab-card-fill). It needs Columns.
+    /// </summary>
+    [Parameter] public bool Fills { get; set; }
+
+    /// <summary>
+    /// How high a row is, in pixels, for a table only to read that Fills and can be long (a report): only the rows in view are
+    /// drawn then, and a few around them, each kept to one line. The same from the first drawing on.
+    /// </summary>
+    [Parameter] public float? RowHeight { get; set; }
+
+    /// <summary>A line double-clicked: what opens it.</summary>
+    [Parameter] public EventCallback<TRow> DoubleClick { get; set; }
+
+    /// <summary>
+    /// The order, the filters and the hidden columns to start with, as <see cref="LayoutChanged"/> gave them on an earlier
+    /// visit; read once, as the table is first drawn. It needs Columns.
+    /// </summary>
+    [Parameter] public IReadOnlyList<string>? Layout { get; set; }
+
+    /// <summary>The order, a filter or the columns shown were changed: all three, as lines of text to keep between visits.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> LayoutChanged { get; set; }
+
+    [Parameter] public bool Reorderable { get; set; }
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>
+    /// Whether each row starts with its row header, which marks the line picked and the add row and is what a line is
+    /// dragged by. A table only to read, with no line to pick, leaves it out (an item's Movement History).
+    /// </summary>
+    [Parameter] public bool RowHeaders { get; set; } = true;
+
+    /// <summary>
+    /// Whether the add rows are still drawn while the table takes no typing (ReadOnly), every one closed: a purchase
+    /// order's Receive and Return tabs before anything can come or go back. It needs NewItem, whose drafts fill them.
+    /// </summary>
+    [Parameter] public bool ClosedRows { get; set; }
+
+    /// <summary>
+    /// Whether the Insert key puts a line in above the one picked, as the ingredient tables' Insert Line does. Insert Line
+    /// itself (InsertLineAsync) works in any table with an add row.
+    /// </summary>
+    [Parameter] public bool InsertKey { get; set; }
+
+    /// <summary>
+    /// Rows drawn above the lines, which aren't lines: what's already done, in the lines' columns (an order's posted
+    /// receipts above the lines still to receive). Each is a <c>tr</c> with the class <c>line-fixed</c> and a
+    /// <c>row-header</c> cell first, so its cells line up with the lines'.
+    /// </summary>
+    [Parameter] public RenderFragment? Leading { get; set; }
+
+    /// <summary>The screen's undo history, which an inserted line goes into as one step.</summary>
+    [CascadingParameter] public IUndoRecorder? Recorder { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Layout is not null && Columns is not null)
+        {
+            _view.Restore(Layout, Columns);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Columns is null ? Header is null || Row is null || Fills : Header is not null || Row is not null)
+        {
+            throw new InvalidOperationException("A LineGrid takes its Columns, or both a Header and a Row; Fills needs its Columns.");
+        }
+
+        if (DrawsInView && !(Fills && ReadOnly && Leading is null && !ClosedRows))
+        {
+            throw new InvalidOperationException("A LineGrid draws only the rows in view (RowHeight) of a table that Fills and is ReadOnly, with no rows but its lines.");
+        }
+
+        if (PicksSeveral && !IsSortable)
+        {
+            throw new InvalidOperationException("Several of a LineGrid's lines are picked (SelectedItems) only in a table to read, given its Columns.");
+        }
+
+        _shown = null;
+        _columnsShown = null;
+        _picked.Clear();
+        _picked.UnionWith(SelectedItems ?? []);
+        if (NewItem is null)
+        {
+            UnwatchAll();
+            _drafts.Clear();
+        }
+        else
+        {
+            KeepDrafts();
+        }
+    }
+
+    // As many drafts as there are add rows: new ones made at the bottom, any beyond them let go from the bottom.
+    private void KeepDrafts()
+    {
+        var count = Math.Max(1, BlankRows);
+        while (_drafts.Count > count)
+        {
+            Unwatch(_drafts[^1]);
+            _drafts.RemoveAt(_drafts.Count - 1);
+        }
+
+        while (_drafts.Count < count && NewItem?.Invoke() is { } draft)
+        {
+            if (draft is INotifyPropertyChanged changing)
+            {
+                changing.PropertyChanged += OnDraftChanged;
+            }
+
+            _drafts.Add(draft);
+        }
+    }
+
+    // The add row was typed into: it becomes a line, and a fresh draft makes the count up at the bottom. Only the first
+    // add row takes typing, so one under it that changes (the screen's doing) stays a draft: joined, it would leave the
+    // rows above it as blank lines, which Save leaves out, and the lines' numbers would part from the table's rows.
+    private void OnDraftChanged(object? sender, PropertyChangedEventArgs e) => InvokeAsync(async () =>
+    {
+        if (_drafts.Count == 0 || !ReferenceEquals(_drafts[0], sender))
+        {
+            return;
+        }
+
+        var draft = _drafts[0];
+
+        // The screen changed it, not the typing: it's still blank, so it stays a draft. A table that takes no typing,
+        // its add rows closed (ClosedRows), adds none.
+        if (ReadOnly || IsBlank?.Invoke(draft) == true)
+        {
+            return;
+        }
+
+        // No longer a draft before it's added: adding it redraws the screen, and a row that was both a line and a draft
+        // would be drawn twice.
+        _drafts.RemoveAt(0);
+        Unwatch(draft);
+        Items.Add(draft);
+        KeepDrafts();
+        await SelectAsync(draft);
+        StateHasChanged();
+    });
+
+    // Whether the add row takes typing: always under no lines, else once the last line lets it (OpensAddRow).
+    private bool IsAddRowOpen => Items.Count == 0 || OpensAddRow?.Invoke(Items[^1]) != false;
+
+    // The row typing goes to next, marked next-input for a click on a closed row (app.js) and the Vim keys' o: the add
+    // row while it's open, else the line it waits on. None in a table that takes no typing.
+    private TRow? NextInput(bool isOpen) =>
+        ReadOnly || _drafts.Count == 0 ? null
+        : isOpen ? _drafts[0]
+        : Items[^1];
+
+    private void Unwatch(TRow draft)
+    {
+        if (draft is INotifyPropertyChanged changing)
+        {
+            changing.PropertyChanged -= OnDraftChanged;
+        }
+    }
+
+    private void UnwatchAll()
+    {
+        foreach (var draft in _drafts)
+        {
+            Unwatch(draft);
+        }
+    }
+
+    // The order, the filters and the columns the lines are drawn with. Kept while the table takes typing, when they aren't used.
+    private readonly LineView<TRow> _view = new();
+
+    private bool IsSortable => ReadOnly && Columns is not null;
+
+    private bool IsSortedBy(LineColumn<TRow> column) => IsSortable && column.Key == _view.SortedBy;
+
+    private string? SortOf(LineColumn<TRow> column) => !IsSortedBy(column) ? null : _view.IsReversed ? "descending" : "ascending";
+
+    private Task SortByAsync(LineColumn<TRow> column)
+    {
+        _view.SortBy(column.Key);
+        return ViewChangedAsync();
+    }
+
+    // What's done to the lines picked isn't done to one that no longer shows.
+    private async Task FilterAsync(LineColumn<TRow> column, ColumnFilter filter)
+    {
+        _view.FilterBy(column, filter, Items);
+        await ViewChangedAsync();
+        if (_picked.Count > 0 && Lines.Where(_picked.Contains).ToList() is var left && left.Count < _picked.Count)
+        {
+            await SelectedItemsChanged.InvokeAsync(left);
+        }
+    }
+
+    private bool HidesColumns => IsSortable && ColumnsList is not null;
+
+    private Task HideAsync(IReadOnlySet<string> columns)
+    {
+        _view.Hide(columns);
+        _columnsShown = null;
+        return ViewChangedAsync();
+    }
+
+    private IReadOnlyList<LineColumn<TRow>>? _columnsShown;
+
+    /// <summary>The columns showing, left to right: all of its <see cref="Columns"/> but those hidden from its list of them.</summary>
+    public IReadOnlyList<LineColumn<TRow>> ColumnsShown => _columnsShown ??= HidesColumns ? _view.ColumnsShown(Columns!) : Columns!;
+
+    private Task ViewChangedAsync()
+    {
+        _shown = null;
+        return LayoutChanged.InvokeAsync(_view.Kept());
+    }
+
+    // The column whose filter is open, by its key, and the values its list has: those as it was opened, so a tick moves none.
+    private string? _filtering;
+    private IReadOnlyList<string> _filterValues = [];
+
+    private string FilterId => _id + "-filter";
+
+    // A heading's funnel, filled while the column leaves lines out. While its list is open it's named as what opened it
+    // (popovertarget), or the press that closes the list, as any beside it does, would be followed by a click that opens it.
+    private RenderFragment FunnelOf(LineColumn<TRow> column, bool isFiltered, bool isOpen) =>
+        @<button type="button" class="filter-heading @(isFiltered ? "filtered" : "") @(isOpen ? "open" : "")" data-title="Filter" aria-label="@($"Filter {column.Title}")"
+                 aria-haspopup="dialog" aria-expanded="@(isOpen ? "true" : "false")" popovertarget="@(isOpen ? FilterId : null)"
+                 @onclick="() => OpenFilter(column)"><Icon Of="@(isFiltered ? AppIcon.Filtered : AppIcon.Filter)" /></button>;
+
+    // The funnel clicked: its list opens, or closes if it's the one open.
+    private void OpenFilter(LineColumn<TRow> column)
+    {
+        if (_filtering == column.Key)
+        {
+            _filtering = null;
+            return;
+        }
+
+        _filtering = column.Key;
+        _filterValues = _view.ValuesOf(column, Items, Columns!);
+    }
+
+    // The page closed a column's list: by then, the click that did may have opened another's.
+    private void CloseFilter(string column)
+    {
+        if (_filtering == column)
+        {
+            _filtering = null;
+        }
+    }
+
+    // The lines as they're drawn. Sorted and filtered once, not on every drawing, as a long table is drawn over and over while
+    // it's scrolled: forgotten as the screen draws the table again, its lines changed perhaps, and as the order or a filter does.
+    private IReadOnlyList<TRow>? _shown;
+
+    private IReadOnlyList<TRow> Lines => IsSortable ? _shown ??= LinesShown() : Items;
+
+    /// <summary>The lines as they're shown: those the filters leave, in the order picked, drawn or not.</summary>
+    public IReadOnlyList<TRow> LinesShown() => IsSortable ? _view.Shown(Items, Columns!) : Items;
+
+    private static string? HeadingClass(LineColumn<TRow> column) =>
+        string.Join(' ', new[] { column.CssClass, column.IsNumber ? "figure" : null, column.Filters ? "filters" : null }.OfType<string>()) is { Length: > 0 } css ? css : null;
+
+    // A line's cell: the column's box while the table takes typing, else its value to read. An add row has none to read.
+    private RenderFragment CellOf(LineColumn<TRow> column, TRow row) =>
+        !ReadOnly && column.Edit is { } edit ? @<td @key="column.Key">@edit(row)</td>
+        : @<td @key="column.Key" class="@(column.IsNumber ? "cell-number" : "cell-text")">@if (!IsDraft(row))
+        {
+            @if (column.Show is { } show)
+            {
+                @show(row)
+            }
+            else
+            {
+                @column.TextOf(row)
+            }
+        }</td>;
+
+    /// <summary>
+    /// The lines as a sheet of an Excel workbook, <paramref name="name"/>: the columns showing, in the order shown, numbers as
+    /// numbers and days as dates. A table given its Columns only. Lines <paramref name="isBlank"/> says are left empty stay
+    /// out, as they do of a form's Save.
+    /// </summary>
+    public ExcelSheet Sheet(string name, Func<TRow, bool>? isBlank = null) =>
+        Columns is null
+            ? throw new InvalidOperationException("A LineGrid needs its Columns to make a workbook.")
+            : ExcelSheet.Of(name, LinesShown().Where(line => isBlank?.Invoke(line) != true), [.. ColumnsShown.Select(c => new ExcelColumn<TRow>(c.Title, c.ExcelOf, c.ExcelFormat))]);
+
+    /// <summary>A workbook of that sheet alone.</summary>
+    public byte[] Workbook(string name, Func<TRow, bool>? isBlank = null) => ExcelWorkbook.Build(Sheet(name, isBlank));
+
+    private bool IsDraft(TRow row) => _drafts.Exists(d => ReferenceEquals(d, row));
+
+    // Each row last drawn, with its place among the add rows: -1 for a line.
+    private readonly List<(TRow Row, int DraftAt)> _drawn = [];
+
+    private bool DrawsInView => RowHeight is not null;
+
+    // Takes down the rows to draw now, and says which of the lines are among them: from this place, up to that one.
+    private (int From, int To) LinesToDraw()
+    {
+        var lines = Lines;
+        var (from, to) = DrawsInView ? _inView.Draw(lines.Count) : (0, lines.Count);
+        _drawn.Clear();
+        for (var at = from; at < to; at++)
+        {
+            _drawn.Add((lines[at], -1));
+        }
+
+        if (!ReadOnly || ClosedRows)
+        {
+            for (var at = 0; at < _drafts.Count; at++)
+            {
+                _drawn.Add((_drafts[at], at));
+            }
+        }
+
+        return (from, to);
+    }
+
+    // The room of the lines above or below those drawn, ruled as empty rows are until they're drawn.
+    private RenderFragment SpaceFor(int lines, string css) =>
+        @<tr class="fill-row @css" inert aria-hidden="true" style="@string.Create(CultureInfo.InvariantCulture, $"height:{lines * RowHeight}px")">@EmptyCells</tr>;
+
+    private RenderFragment EmptyCells =>
+        @<text>
+            @if (RowHeaders)
+            {
+                <td class="row-header"></td>
+            }
+            @foreach (var column in ColumnsShown)
+            {
+                <td @key="column.Key"></td>
+            }
+        </text>;
+
+    // The page says which rows are in view: more are drawn as they near the last drawn.
+    private void ShowRows(int first, int count)
+    {
+        if (_inView.Show(first, count))
+        {
+            StateHasChanged();
+        }
+    }
+
+    // A draft isn't a line yet, so it's never the line picked: Remove takes lines only.
+    private async Task SelectAsync(TRow row)
+    {
+        if (!IsDraft(row) && !ReferenceEquals(row, SelectedItem))
+        {
+            await SelectedItemChanged.InvokeAsync(row);
+        }
+    }
+
+    private bool PicksSeveral => SelectedItems is not null;
+
+    // The lines picked where several can be (SelectedItems): the page has them, and is told as they change.
+    private readonly HashSet<TRow> _picked = new(ReferenceEqualityComparer.Instance);
+
+    // The last line clicked, which a click with Shift picks from.
+    private TRow? _pickedFrom;
+
+    private Task PickAsync(TRow row, MouseEventArgs e)
+    {
+        // The second click of a double-click, which opens the line: the first picked it.
+        if (e.Detail > 1)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (e.ShiftKey && LinesUpTo(row) is { } range)
+        {
+            return SelectedItemsChanged.InvokeAsync(range);
+        }
+
+        _pickedFrom = row;
+        var isPicked = _picked.Contains(row);
+
+        // A click no hand made (Detail 0) is the Vim keys coming to the row, which never leave it unpicked.
+        IEnumerable<TRow> picked =
+            !e.CtrlKey ? isPicked && _picked.Count == 1 && e.Detail > 0 ? [] : [row]
+            : isPicked ? _picked.Where(line => !ReferenceEquals(line, row))
+            : _picked.Append(row);
+        return SelectedItemsChanged.InvokeAsync([.. picked]);
+    }
+
+    // The lines from the last one clicked to this one, as they're shown; from the first still picked, once that one has gone
+    // (the table filled again). Null with none to go from.
+    private IReadOnlyList<TRow>? LinesUpTo(TRow row)
+    {
+        var lines = Lines;
+        var to = PlaceOf(line => ReferenceEquals(line, row));
+        var from = PlaceOf(line => ReferenceEquals(line, _pickedFrom)) is >= 0 and var last ? last : PlaceOf(_picked.Contains);
+        return from < 0 ? null : [.. lines.Skip(Math.Min(from, to)).Take(Math.Abs(to - from) + 1)];
+
+        int PlaceOf(Func<TRow, bool> isIt)
+        {
+            var at = 0;
+            while (at < lines.Count && !isIt(lines[at]))
+            {
+                at++;
+            }
+
+            return at < lines.Count ? at : -1;
+        }
+    }
+
+    // A line opened stays picked, though the first click of the two unpicked it: it was the only one, or Ctrl was held.
+    private async Task OpenPickedAsync(TRow row)
+    {
+        if (!_picked.Contains(row))
+        {
+            await SelectedItemsChanged.InvokeAsync([.. _picked, row]);
+        }
+
+        await DoubleClick.InvokeAsync(row);
+    }
+
+    /// <summary>
+    /// A line dragged by its row header and dropped on another (app.js's watchLineDrag): it takes that line's place, the
+    /// lines between moving up or down one, as one undo step, and it's the line picked. The places are the lines' as the
+    /// page last drew them; a drop on the line itself, or on a place there's no line at, moves nothing.
+    /// </summary>
+    public async Task MoveLine(int from, int to)
+    {
+        if (!Reorderable || from == to || from < 0 || to < 0 || from >= Items.Count || to >= Items.Count)
+        {
+            return;
+        }
+
+        var line = Items[from];
+        Recorder?.BeginUndoStep();
+        try
+        {
+            Items.Move(from, to);
+        }
+        finally
+        {
+            Recorder?.EndUndoStep();
+        }
+
+        await SelectAsync(line);
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Puts a blank line in above the one picked, or at the bottom when none is (or an add row is), picks it and gives its
+    /// first cell the cursor. A table with no add row, or read-only, takes none. A line left blank does no harm: Save leaves
+    /// it out.
+    /// </summary>
+    public async Task InsertLineAsync()
+    {
+        if (ReadOnly || NewItem is null)
+        {
+            return;
+        }
+
+        var line = NewItem();
+        var at = SelectedItem is { } picked && Items.IndexOf(picked) is >= 0 and var index ? index : Items.Count;
+        Recorder?.BeginUndoStep();
+        try
+        {
+            Items.Insert(at, line);
+        }
+        finally
+        {
+            Recorder?.EndUndoStep();
+        }
+
+        _focusRow = at;
+        await SelectedItemChanged.InvokeAsync(line);
+        StateHasChanged();
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (InsertKey && e.Key == "Insert" && !e.CtrlKey && !e.AltKey && !e.ShiftKey && !e.MetaKey)
+        {
+            await InsertLineAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        ForgetGoneRows();
+        if (firstRender)
+        {
+            _drops = new Drops(MoveLine);
+            _dropsReference = DotNetObjectReference.Create(_drops);
+            if (DrawsInView)
+            {
+                _views = new Views((first, count) => InvokeAsync(() => ShowRows(first, count)));
+                _viewsReference = DotNetObjectReference.Create(_views);
+                _rowsWatch = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchRows", _rows, _viewsReference, RowHeight).KeepUnlessGoneAsync(() => _disposed);
+                if (_disposed)
+                {
+                    return;
+                }
+            }
+
+            _dragWatch = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchLineDrag", _table, _dropsReference).KeepUnlessGoneAsync(() => _disposed);
+        }
+
+        if (_focusRow is { } row)
+        {
+            _focusRow = null;
+            await JS.InvokeVoidAsync("tinapayan.focusLineCell", _id, row);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        UnwatchAll();
+        _rowEvents.Clear();
+        await _rowsWatch.StopAsync();
+        await _dragWatch.StopAsync();
+        _drops?.LetGo();
+        _dropsReference?.Dispose();
+        _views?.LetGo();
+        _viewsReference?.Dispose();
+    }
+
+    /// <summary>
+    /// What the page's drag watch calls with a drop: a go-between that lets go of the table as the table goes, so nothing
+    /// that kept the reference handed to the page (a disposed one still holds what it wraps) keeps the table, and a drop
+    /// arriving after the table has gone moves nothing.
+    /// </summary>
+    public sealed class Drops(Func<int, int, Task> move)
+    {
+        private Func<int, int, Task>? _move = move;
+
+        [JSInvokable]
+        public Task MoveLine(int from, int to) => _move?.Invoke(from, to) ?? Task.CompletedTask;
+
+        internal void LetGo() => _move = null;
+    }
+
+    /// <summary>What the page's watch on the rows in view calls (app.js's watchRows): a go-between, as <see cref="Drops"/> is.</summary>
+    public sealed class Views(Func<int, int, Task> show)
+    {
+        private Func<int, int, Task>? _show = show;
+
+        /// <summary>The rows in view: the first one's place among the lines shown, and how many.</summary>
+        [JSInvokable]
+        public Task InView(int first, int count) => _show?.Invoke(first, count) ?? Task.CompletedTask;
+
+        internal void LetGo() => _show = null;
+    }
+}

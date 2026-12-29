@@ -1,0 +1,30 @@
+<Solution>
+  <Folder Name="/shared/">
+    <Project Path="../Shared/src/Tinapayan.Shared.Components/Tinapayan.Shared.Components.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Core/Tinapayan.Shared.Core.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Presentation/Tinapayan.Shared.Presentation.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Windows/Tinapayan.Shared.Windows.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/ScheduleApp.ApplicationCore/ScheduleApp.ApplicationCore.csproj" />
+    <Project Path="src/ScheduleApp.Client/ScheduleApp.Client.csproj" />
+    <Project Path="src/ScheduleApp.Components/ScheduleApp.Components.csproj" />
+    <Project Path="src/ScheduleApp.Domain/ScheduleApp.Domain.csproj" />
+    <Project Path="src/ScheduleApp.Import/ScheduleApp.Import.csproj" />
+    <Project Path="src/ScheduleApp.Infrastructure/ScheduleApp.Infrastructure.csproj" />
+    <Project Path="src/ScheduleApp.Maui/ScheduleApp.Maui.csproj" />
+    <Project Path="src/ScheduleApp.Presentation/ScheduleApp.Presentation.csproj" />
+    <Project Path="src/ScheduleApp.Server/ScheduleApp.Server.csproj" />
+    <Project Path="src/ScheduleApp.UseCases/ScheduleApp.UseCases.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ScheduleApp.ApplicationCore.Tests/ScheduleApp.ApplicationCore.Tests.csproj" />
+    <Project Path="tests/ScheduleApp.Components.Tests/ScheduleApp.Components.Tests.csproj" />
+    <Project Path="tests/ScheduleApp.Infrastructure.Tests/ScheduleApp.Infrastructure.Tests.csproj" />
+    <Project Path="tests/ScheduleApp.Presentation.Tests/ScheduleApp.Presentation.Tests.csproj" />
+    <Project Path="tests/ScheduleApp.Server.Tests/ScheduleApp.Server.Tests.csproj" />
+    <Project Path="tests/ScheduleApp.Tests.Common/ScheduleApp.Tests.Common.csproj" />
+    <Project Path="tests/ScheduleApp.UseCases.Tests/ScheduleApp.UseCases.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,215 @@
+@using ScheduleApp.ApplicationCore.Rules
+@implements IAsyncDisposable
+@inject SignInState State
+@inject AppLock Lock
+@inject IJSRuntime JS
+@inject Serilog.ILogger Logger
+
+@* The locked window's sign-in page (AppLock, MainLayout; docs/adr/0004, docs/plan/maui-app.md):
+   one centred column, under the title the server it signs in to. What it asks for is ScheduleApp Server's to say (SignInState):
+   the first administrator of an empty server, a user name and password, the same user's password over a locked window,
+   or, on a PC that doesn't trust the server's certificate yet, its fingerprint to compare (docs/adr/0003). Of another version
+   than the server's, it says which PC to update, and asks for nothing (docs/adr/0002).
+   While it shows, no key reaches the screens (tinapayan.lockKeys). What's typed is cleared after every try, so the boxes
+   are drawn afresh then, and what a box sends during a try is dropped. *@
+@{
+    _redraws.Drawn();
+}
+<div class="sign-in-screen" @ref="_panel">
+    <section class="sign-in-page" aria-label="Sign in">
+        <h1 class="section-header sign-in-title">ScheduleApp</h1>
+        <p class="sign-in-open-database">Server: @State.ServerName</p>
+        @switch (State.Step)
+        {
+            case SignInStep.Opening:
+                <p class="caption">Connecting…</p>
+                break;
+
+            case SignInStep.Unreachable:
+            case SignInStep.OtherVersion:
+                @Error()
+                <div class="button-row form-extra">
+                    <ActionButton Label="Try Again" Primary="true" OnClick="LoadAsync" Disabled="_busy" />
+                </div>
+                break;
+
+            case SignInStep.TrustServer:
+                <p class="caption">@(State.CertificateChanged ? "ScheduleApp Server's certificate has changed." : "This PC hasn't met this ScheduleApp Server before.") Trust it only if this is the fingerprint Setup-Server.ps1 printed on the server.</p>
+                <p class="sign-in-fingerprint" id="sign-in-fingerprint">@State.Fingerprint</p>
+                @Error()
+                <div class="button-row form-extra">
+                    <ActionButton Label="Trust Certificate" Primary="true" OnClick="TrustAsync" Disabled="_busy" />
+                    <ActionButton Label="Try Again" OnClick="LoadAsync" Disabled="_busy" />
+                </div>
+                break;
+
+            case SignInStep.FirstAdministrator:
+                <p class="caption">Create the administrator account.</p>
+                <div @key="_attempt">
+                    <FormRow Label="User Name" For="@UserNameId">
+                        <TextField ID="@UserNameId" Value="@State.UserName" ValueChanged="v => Typed(() => State.UserName = v)" OnEnter="() => FocusAsync(FullNameId)" />
+                    </FormRow>
+                    <FormRow Label="Full Name" For="@FullNameId">
+                        <TextField ID="@FullNameId" Value="@State.FullName" ValueChanged="v => Typed(() => State.FullName = v)" OnEnter="() => FocusAsync(PasswordId)" />
+                    </FormRow>
+                    <FormRow Label="Password" For="@PasswordId">
+                        <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)" OnEnter="() => FocusAsync(ConfirmationId)"
+                                   Tooltip="@($"At least {AccountPasswordRules.MinLength} characters")" />
+                    </FormRow>
+                    <FormRow Label="Confirm Password" For="@ConfirmationId">
+                        <TextField ID="@ConfirmationId" Password="true" Value="@State.Confirmation" ValueChanged="v => Typed(() => State.Confirmation = v)" OnEnter="CreateAsync" />
+                    </FormRow>
+                </div>
+                @Error()
+                <div class="button-row form-extra">
+                    <ActionButton Label="Make the Administrator" Icon="AppIcon.Lock" Primary="true" OnClick="CreateAsync" Disabled="_busy" />
+                </div>
+                break;
+
+            case SignInStep.Unlock:
+                <div @key="_attempt">
+                    <FormRow Label="User Name">
+                        <span class="read-only-text">@State.UserName</span>
+                    </FormRow>
+                    <FormRow Label="Password" For="@PasswordId">
+                        <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)" OnEnter="SignInAsync" />
+                    </FormRow>
+                </div>
+                @Error()
+                <div class="button-row form-extra">
+                    <ActionButton Label="Unlock" Primary="true" OnClick="SignInAsync" Disabled="_busy" />
+                    <ActionButton Label="Switch User" OnClick="SwitchUserAsync" Disabled="_busy"
+                                  Tooltip="Unsaved changes are lost" />
+                </div>
+                break;
+
+            default:
+                <div @key="_attempt">
+                    <FormRow Label="User Name" For="@UserNameId">
+                        <TextField ID="@UserNameId" Value="@State.UserName" ValueChanged="v => Typed(() => State.UserName = v)" OnEnter="() => FocusAsync(PasswordId)" />
+                    </FormRow>
+                    <FormRow Label="Password" For="@PasswordId">
+                        <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)" OnEnter="SignInAsync" />
+                    </FormRow>
+                </div>
+                @Error()
+                <div class="button-row form-extra">
+                    <ActionButton Label="Sign In" Primary="true" OnClick="SignInAsync" Disabled="_busy" />
+                </div>
+                break;
+        }
+    </section>
+</div>
+
+@code {
+    private const string UserNameId = "sign-in-user-name";
+    private const string FullNameId = "sign-in-full-name";
+    private const string PasswordId = "sign-in-password";
+    private const string ConfirmationId = "sign-in-confirmation";
+
+    private readonly RedrawGate _redraws;
+    private ElementReference _panel;
+    private IJSObjectReference? _keys;
+    private bool _disposed;
+    private bool _busy;
+    private bool _focusWanted;
+
+    // Bumped after every try: the boxes are drawn afresh, empty.
+    private int _attempt;
+
+    public SignInScreen()
+    {
+        _redraws = new RedrawGate(InvokeAsync, StateHasChanged);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.PropertyChanged += OnStateChanged;
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _keys = await JS.InvokeAsync<IJSObjectReference>("tinapayan.lockKeys", _panel).KeepUnlessGoneAsync(() => _disposed);
+        }
+
+        if (_focusWanted && State.Step is SignInStep.SignIn or SignInStep.FirstAdministrator or SignInStep.Unlock)
+        {
+            _focusWanted = false;
+            await FocusAsync(State.Step == SignInStep.Unlock || State.UserName.Length > 0 ? PasswordId : UserNameId);
+        }
+    }
+
+    private RenderFragment Error() => __builder =>
+    {
+        if (State.ErrorMessage is { } error)
+        {
+            <p class="sign-in-error" role="alert">@error</p>
+        }
+    };
+
+    private Task LoadAsync() => RunAsync(State.LoadCommand, isTry: false);
+
+    private Task SignInAsync() => RunAsync(State.SignInCommand, isTry: true);
+
+    private Task CreateAsync() => RunAsync(State.CreateAdministratorCommand, isTry: true);
+
+    private Task TrustAsync() => RunAsync(State.TrustCommand, isTry: false);
+
+    private Task SwitchUserAsync() => RunAsync(State.SwitchUserCommand, isTry: true);
+
+    private async Task RunAsync(ScreenCommand command, bool isTry)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await command.ExecuteAsync();
+        }
+        finally
+        {
+            _busy = false;
+            if (isTry)
+            {
+                _attempt++;
+            }
+
+            _focusWanted = true;
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void Typed(Action set)
+    {
+        if (!_busy)
+        {
+            set();
+        }
+    }
+
+    private async Task FocusAsync(string id)
+    {
+        if (!_disposed)
+        {
+            await JS.InvokeVoidAsync("tinapayan.focus", id);
+        }
+    }
+
+    private void OnStateChanged(object? sender, PropertyChangedEventArgs e) => _redraws.Request();
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        State.PropertyChanged -= OnStateChanged;
+        await _keys.StopAsync();
+    }
+}
