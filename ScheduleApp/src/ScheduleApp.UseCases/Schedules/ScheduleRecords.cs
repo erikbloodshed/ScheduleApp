@@ -99,4 +99,4 @@ public sealed record ImportedDay(DateOnly Date, DayShape Shape);
 public sealed record ScheduleImportRequest(IReadOnlyList<ScheduleImportEmployee> Employees);
 
 /// <summary>A holiday; a new one has Id 0.</summary>
-public sealed record HolidayDetail(int Id, DateOnly Date, string Name);
+public sealed record HolidayDetail(int Id, DateOnly Date, string Name, HolidayKind Kind);

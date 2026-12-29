@@ -28,3 +28,4 @@ Each file records one decision about how ScheduleApp is built, and why ([0001](0
 | [0022](0022-the-windows-tabs.md) | The window's tabs |
 | [0023](0023-set-up-by-script.md) | Set up by script, for now |
 | [0024](0024-a-one-time-import.md) | The earlier data comes over once, by a tool that checks it |
+| [0025](0025-holidays-by-the-labor-code.md) | Holidays are paid by the Labor Code |

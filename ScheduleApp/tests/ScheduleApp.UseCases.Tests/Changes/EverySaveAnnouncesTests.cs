@@ -95,7 +95,7 @@ public class EverySaveAnnouncesTests(DatabaseFixture fixture) : PersistenceTestB
         await SavesAsync<IScheduleEditor, int>(nameof(IScheduleEditor.ClearAsync), e => e.ClearAsync(new([7], [Monday.AddDays(1)]), Cancellation));
         await SavesAsync<IScheduleEditor, int>(nameof(IScheduleEditor.ImportAsync), e => e.ImportAsync(
             new([new("Night Shift", 9, "Lim", "Bo", [new(Monday, new() { ScheduleType = ScheduleType.Flexible, WorkTimeHours = 8m })])]), Cancellation));
-        var holiday = await SavesAsync<IHolidayEditor, int>(nameof(IHolidayEditor.SaveAsync), e => e.SaveAsync(new(0, new(2026, 6, 12), "Independence Day"), Cancellation));
+        var holiday = await SavesAsync<IHolidayEditor, int>(nameof(IHolidayEditor.SaveAsync), e => e.SaveAsync(new(0, new(2026, 6, 12), "Independence Day", HolidayKind.Regular), Cancellation));
         await SavesAsync<IHolidayEditor>(nameof(IHolidayEditor.DeleteAsync), e => e.DeleteAsync(holiday, Cancellation));
     }
 

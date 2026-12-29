@@ -35,7 +35,7 @@ public class PayrollCalculatorHolidayPremiumTests
         var summaries = BuildDays(employee.Pin, Start, End, (Holiday, s => s.Status = PunchStatus.Complete));
 
         var (amount, days) = PayrollCalculator.CalculateHolidayPay(
-            employee, policy, summaries, Start, End, [Holiday]);
+            employee, policy, summaries, Start, End, [new() { Date = Holiday }]);
 
         // dayRate(800.00m) * 0.50m = 400.00m -- half a day's bonus, not a full one.
         amount.Should().Be(400.00m);
@@ -51,7 +51,7 @@ public class PayrollCalculatorHolidayPremiumTests
         var summaries = BuildDays(employee.Pin, Start, End, (Holiday, s => s.Status = PunchStatus.Complete));
 
         var (amount, days) = PayrollCalculator.CalculateHolidayPay(
-            employee, policy, summaries, Start, End, [Holiday]);
+            employee, policy, summaries, Start, End, [new() { Date = Holiday }]);
 
         // dayRate(800.00m) * 1.50m = 1,200.00m -- the employee's own 150% override, not
         // the policy's 100%.
@@ -74,7 +74,7 @@ public class PayrollCalculatorHolidayPremiumTests
         var summaries = BuildDays(employee.Pin, Start, End, (Holiday, s => s.Status = PunchStatus.Complete));
 
         var (amount, _) = PayrollCalculator.CalculateHolidayPay(
-            employee, policy, summaries, Start, End, [Holiday]);
+            employee, policy, summaries, Start, End, [new() { Date = Holiday }]);
 
         // dayRate(800.00m) * 0.75m = 600.00.
         amount.Should().Be(600.00m);
@@ -93,7 +93,7 @@ public class PayrollCalculatorHolidayPremiumTests
         var summaries = BuildDays(employee.Pin, Start, End, (Holiday, s => s.Status = PunchStatus.Complete));
 
         var (amount, days) = PayrollCalculator.CalculateHolidayPay(
-            employee, policy, summaries, Start, End, [Holiday]);
+            employee, policy, summaries, Start, End, [new() { Date = Holiday }]);
 
         amount.Should().Be(0.00m);
 
@@ -103,50 +103,32 @@ public class PayrollCalculatorHolidayPremiumTests
     }
 
     [Test]
-    public void Monthly_unworked_but_still_paid_also_uses_the_premium()
+    public void A_monthly_holiday_not_worked_is_a_days_pay_whatever_the_premium()
     {
-        // The "unworkedButStillPaid" branch (Monthly-rated, listed Holiday not worked
-        // at all) shares the same holidayPay += dayRate * holidayPremium line as the
-        // worked branch above -- confirming the premium isn't only wired into one of
-        // the two call sites.
+        // The premium is for the work: a holiday not worked is paid at 100% by law, and basic pay has taken that day off.
         var policy = new PayrollPolicy { HolidayPremiumPercentage = 0.50m };
         var employee = MonthlyEmployee(); // MonthlyRate 30,000 -> semiMonthlyRate 15,000
         var summaries = BuildDays(employee.Pin, Start, End, (Holiday, MakeAbsent));
 
         var (amount, days) = PayrollCalculator.CalculateHolidayPay(
-            employee, policy, summaries, Start, End, [Holiday]);
+            employee, policy, summaries, Start, End, [new() { Date = Holiday }]);
 
-        // divisor = 15 (no Rest Days this period); effectiveDailyRate = 15,000/15 =
-        // 1,000.00m; amount = 1,000.00m * 0.50m = 500.00.
-        amount.Should().Be(500.00m);
+        // 15,000 / 15 = 1,000.00 a day.
+        amount.Should().Be(1000.00m);
         days.Should().Be(1);
     }
 
     [Test]
-    public void Overtime_and_night_diff_copies_are_unaffected_by_the_premium()
+    public void The_premium_is_on_the_days_overtime_and_night_hours_too()
     {
-        // KNOWN GAP, per PayrollCalculator's own comment: the OT/ND "copies" are
-        // deliberately NOT multiplied by holidayPremium -- they stay a flat doubling
-        // of the day's ordinary OT/ND pay, same as before this field existed. Pinned
-        // here so a future change to that behavior is a deliberate edit to this test,
-        // not a silent side effect of some other change.
-        var policy = new PayrollPolicy { HolidayPremiumPercentage = 2.00m }; // deliberately not 1.00m
+        var policy = new PayrollPolicy { HolidayPremiumPercentage = 2.00m };
         var employee = MonthlyEmployee();
-        var summaries = BuildDays(employee.Pin, Start, End,
-            (Holiday, s =>
-            {
-                s.OvertimeHours = 2.0m;
-                s.NightDiffHours = 1.0m;
-            }));
+        var summaries = BuildDays(employee.Pin, Start, End, (Holiday, s => (s.OvertimeHours, s.NightDiffHours) = (2.0m, 1.0m)));
 
-        var (amount, _) = PayrollCalculator.CalculateHolidayPay(
-            employee, policy, summaries, Start, End, [Holiday]);
+        var (amount, _) = PayrollCalculator.CalculateHolidayPay(employee, policy, summaries, Start, End, [new() { Date = Holiday }]);
 
-        // hourlyRate = effectiveDailyRate(1,000)/8 = 125.00.
-        // Day component: 1,000 * 2.00m = 2,000.00m (the premium DOES apply here).
-        // otCopy = 125 * 2 * 1.25m = 312.50m; ndCopy = 125 * 1 * 0.10m = 12.50m (premium
-        // does NOT apply to either of these).
-        // amount = 2,000.00m + 312.50m + 12.50m = 2,325.00.
-        amount.Should().Be(2325.00m);
+        // At 125.00 an hour and three times the day: 2,000.00 for the day; overtime of 300% x 1.30 = 390% less the 125% its own
+        // line pays, 125 x 2 x 2.65 = 662.50; and the night hour's 10% of 300% less that of 100%, 125 x 0.20 = 25.00.
+        amount.Should().Be(2687.50m);
     }
 }

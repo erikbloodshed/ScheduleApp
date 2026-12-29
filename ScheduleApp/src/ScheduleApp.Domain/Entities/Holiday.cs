@@ -1,8 +1,9 @@
+using ScheduleApp.Domain.Enums;
+
 namespace ScheduleApp.Domain.Entities;
 
 /// <summary>
-/// A date the company treats as a holiday, listed by hand as some of the Philippines' move each year. Every one is treated
-/// alike: there's no regular or special kind (docs/payroll-policy.md).
+/// A date the company treats as a holiday, listed by hand as each year's come by proclamation, some of them in the year itself.
 /// </summary>
 public sealed class Holiday
 {
@@ -14,4 +15,6 @@ public sealed class Holiday
     public DateOnly Date { get; set; }
 
     public string Name { get; set; } = string.Empty;
+
+    public HolidayKind Kind { get; set; }
 }

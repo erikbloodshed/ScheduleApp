@@ -38,7 +38,7 @@ Where the detail is: [the server](docs/plan/server.md), [the window](docs/plan/m
   its own windows and rates, which win over the employee's, which win over the shop's.
 - **Punch**: from a clock, or a manual entry with who entered it and why. Kept as it came; what it counts for is worked out.
 - **Pairing**: which punches of a flexible day belong together, when someone has said so by hand.
-- **Holiday**: a date with a name. There's one kind.
+- **Holiday**: a date with a name, regular or special (non-working), which pay differently (ADR 0025).
 - **Payroll**: a period, a name, and who's in it. **Its lines** are entered per employee and period: single amounts, and
   itemised incentives and charges. Everything else on a payslip is worked out each time.
 - **Policies**: how punches are matched and what hours are worth, one row each, for everyone.

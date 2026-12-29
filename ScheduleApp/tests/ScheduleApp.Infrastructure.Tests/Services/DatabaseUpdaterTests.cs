@@ -1,10 +1,13 @@
 using System.Security.AccessControl;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using ScheduleApp.ApplicationCore.Interfaces;
+using ScheduleApp.Domain.Enums;
 using ScheduleApp.Infrastructure.Services;
 using ScheduleApp.Infrastructure.Tests.Fixtures;
 using ScheduleApp.Tests.Common.Fixtures;
@@ -85,6 +88,35 @@ public class DatabaseUpdaterTests(DatabaseFixture fixture) : PersistenceTestBase
 
         update.Should().Be(new DatabaseUpdate(AllUpdates().Count, Backup: null, Created: true));
         _backups.List().Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task A_database_behind_is_backed_up_then_brought_up_to_this_build_with_its_rows()
+    {
+        var updates = AllUpdates();
+        await using (var dbContext = Scratch())
+        {
+            await dbContext.GetService<IMigrator>().MigrateAsync(updates[0], cancellationToken: Cancellation);
+            await dbContext.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO holidays (date, name) VALUES ('2026-12-25', 'Christmas Day');
+                INSERT INTO payroll_policies (id, standard_hours_per_day, overtime_rate_percentage, night_diff_rate_percentage, rest_day_premium_percentage,
+                    rest_day_overtime_rate_percentage, holiday_premium_percentage, net_pay_rounding_multiple, company_name)
+                VALUES (1, 8, 0.25, 0.10, 0.30, 0.30, 1, 0.01, 'The shop');
+                """,
+                Cancellation);
+        }
+
+        var update = await Updater().UpdateAsync(applying: null, Cancellation);
+
+        update.Applied.Should().Be(updates.Count - 1);
+        update.Backup!.Kind.Should().Be(BackupKind.BeforeUpdate);
+        File.Exists(update.Backup.Path).Should().BeTrue();
+        await using var updated = Scratch();
+        (await updated.Database.GetPendingMigrationsAsync(Cancellation)).Should().BeEmpty();
+        (await updated.Holidays.SingleAsync(Cancellation)).Kind.Should().Be(HolidayKind.Regular, "each was paid as one");
+        var policy = await updated.PayrollPolicies.SingleAsync(Cancellation);
+        (policy.CompanyName, policy.SpecialDayPremiumPercentage, policy.SpecialDayOnRestDayPremiumPercentage).Should().Be(("The shop", 0.30m, 0.50m), "the law's");
     }
 
     [Test]

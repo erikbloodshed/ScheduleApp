@@ -21,10 +21,13 @@ public static class PayrollCalculator
     /// </summary>
     public const int NominalPeriodDays = 15;
 
-    /// <param name="summaries">The attendance: anyone's, over any days. Only this employee's within the period is used.</param>
+    /// <param name="summaries">
+    /// The attendance: anyone's, over any days. Only this employee's within the period is paid; the days before it, back to
+    /// <see cref="AttendanceFrom"/>, tell whether a holiday not worked is.
+    /// </param>
     /// <param name="adjustments">The entered lines: likewise, only this employee's of exactly this period.</param>
     /// <param name="undertimeWaived">Whether someone chose to disregard this period's undertime.</param>
-    /// <param name="holidayDates">Every date listed as a holiday.</param>
+    /// <param name="holidays">The period's holidays, and those of the <see cref="HolidayPay.DaysLookedBack"/> days before it.</param>
     public static PayrollResult Calculate(
         Employee employee,
         PayrollPolicy policy,
@@ -33,7 +36,7 @@ public static class PayrollCalculator
         DateOnly periodStart,
         DateOnly periodEnd,
         bool undertimeWaived = false,
-        IReadOnlyCollection<DateOnly>? holidayDates = null)
+        IReadOnlyCollection<Holiday>? holidays = null)
     {
         ArgumentNullException.ThrowIfNull(employee);
         ArgumentNullException.ThrowIfNull(policy);
@@ -44,27 +47,27 @@ public static class PayrollCalculator
             throw new ArgumentException($"periodEnd ({periodEnd}) is before periodStart ({periodStart}).", nameof(periodEnd));
         }
 
-        var days = DaysOf(employee, summaries, periodStart, periodEnd);
+        var days = PayDay.ListOf(employee, summaries, periodStart, periodEnd);
         var rates = PayRates.Of(employee, policy, days, periodStart);
         var (basicPay, workDays) = BasicPay(employee, rates, days, periodStart);
         var hours = HourlyPay.Of(days, rates, policy);
-        var (holidayPay, holidayWorkedDays) = HolidayPay(employee, policy, rates, days, holidayDates);
+        var (holidayPay, holidayDays) = CalculateHolidayPay(employee, policy, summaries, periodStart, periodEnd, holidays);
 
         List<PayrollLineItem> gross =
         [
-            new($"Basic Pay ({workDays}D)", Pesos(basicPay)),
-            new($"Overtime ({Text(hours.Overtime)}H)", Pesos(hours.OvertimePay)),
-            new($"Night Diff ({Text(hours.NightDiff)}H)", Pesos(hours.NightDiffPay)),
+            new($"Basic Pay ({workDays}D)", PayRounding.Pesos(basicPay)),
+            new($"Overtime ({Text(hours.Overtime)}H)", PayRounding.Pesos(hours.OvertimePay)),
+            new($"Night Diff ({Text(hours.NightDiff)}H)", PayRounding.Pesos(hours.NightDiffPay)),
         ];
 
         // Not at 0, as the three above are: an employee who isn't paid for rest days has no such line.
         if (employee.QualifiesForRestDayPay)
         {
-            gross.Add(new(RestDayLabel(hours), Pesos(hours.RestDayPay)));
+            gross.Add(new(RestDayLabel(hours), PayRounding.Pesos(hours.RestDayPay)));
         }
 
         var undertimeExcluded = undertimeWaived || employee.ExemptFromUndertimeDeduction;
-        var undertimePay = Pesos(rates.Hourly * hours.Undertime);
+        var undertimePay = PayRounding.Pesos(rates.Hourly * hours.Undertime);
         List<PayrollLineItem> deductions = [];
         if (!employee.ExemptFromUndertimeDeduction)
         {
@@ -85,9 +88,9 @@ public static class PayrollCalculator
             OvertimeHours = hours.Overtime,
             NightDiffHours = hours.NightDiff,
             RestDayHours = hours.RestDay,
-            RestDayPayAmount = employee.QualifiesForRestDayPay ? Pesos(hours.RestDayPay) : 0m,
+            RestDayPayAmount = employee.QualifiesForRestDayPay ? PayRounding.Pesos(hours.RestDayPay) : 0m,
             HolidayPayAmount = holidayPay,
-            HolidayWorkedDays = holidayWorkedDays,
+            HolidayPaidDays = holidayDays,
             UndertimeHours = hours.Undertime,
             UndertimePayAmount = undertimePay,
             UndertimeWaived = undertimeExcluded,
@@ -98,61 +101,53 @@ public static class PayrollCalculator
     }
 
     /// <summary>
-    /// What the period's holidays come to, and on how many days: what the Premium Pay line starts from, so it's asked before
-    /// the rest of the pay is worked out.
+    /// What the period's holidays come to, and how many are paid (<see cref="HolidayPay"/>): what the Premium Pay line starts from,
+    /// so it's asked before the rest of the pay is worked out.
     /// </summary>
-    /// <remarks>
-    /// A holiday worked, a rest day among them, pays a day's rate times the holiday premium on top of the day's own pay, and
-    /// its overtime and night differential over again. One paid by the month has the day's part of a holiday they didn't
-    /// work too, unless basic pay pays that day already (business, or paid leave).
-    /// </remarks>
-    public static (decimal HolidayPayAmount, int HolidayWorkedDays) CalculateHolidayPay(
+    public static (decimal HolidayPayAmount, int HolidayPaidDays) CalculateHolidayPay(
         Employee employee,
         PayrollPolicy policy,
         IReadOnlyList<AttendanceSummary> summaries,
         DateOnly periodStart,
         DateOnly periodEnd,
-        IReadOnlyCollection<DateOnly>? holidayDates)
+        IReadOnlyCollection<Holiday>? holidays)
     {
         ArgumentNullException.ThrowIfNull(employee);
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(summaries);
-        var days = DaysOf(employee, summaries, periodStart, periodEnd);
-        return HolidayPay(employee, policy, PayRates.Of(employee, policy, days, periodStart), days, holidayDates);
-    }
-
-    private static (decimal Pay, int Days) HolidayPay(
-        Employee employee, PayrollPolicy policy, PayRates rates, List<PayDay> days, IReadOnlyCollection<DateOnly>? holidayDates)
-    {
-        if (holidayDates is not { Count: > 0 })
+        if (holidays is not { Count: > 0 })
         {
             return (0m, 0);
         }
 
-        var premium = employee.HolidayPremiumPercentage ?? policy.HolidayPremiumPercentage;
-        var pay = 0m;
-        var count = 0;
-        foreach (var day in days.Where(d => holidayDates.Contains(d.Date)))
-        {
-            // A rest day's status is RestDay whether or not it was worked: its hours say.
-            var worked = day.Status == PunchStatus.Complete || (day.Status == PunchStatus.RestDay && day.Rows.Any(r => TwoDecimals(r.WorkedHours) > 0));
-            if (!worked && (employee.EmployeeType != EmployeeType.Monthly || IsCredited(day, employee)))
-            {
-                continue;
-            }
-
-            count++;
-            pay += rates.Daily * premium;
-            if (worked)
-            {
-                // Both at the plain hourly rate, on a rest day too: what a holiday on a rest day pays waits for holidays to be
-                // told apart, regular from special (docs/payroll-policy.md, Part 3).
-                pay += day.Rows.Sum(r => OvertimePay(r, rates, policy) + NightDiffPay(r, rates.Hourly, policy));
-            }
-        }
-
-        return (Pesos(pay), count);
+        var days = PayDay.ListOf(employee, summaries, periodStart, periodEnd);
+        var known = PayDay.ListOf(employee, summaries, HolidaysFrom(periodStart), periodEnd);
+        return HolidayPay.Of(employee, policy, PayRates.Of(employee, policy, days, periodStart), days, known, holidays, periodStart, periodEnd);
     }
+
+    /// <summary>The first day whose holidays bear on a period's pay.</summary>
+    public static DateOnly HolidaysFrom(DateOnly periodStart) => periodStart.AddDays(-HolidayPay.DaysLookedBack);
+
+    /// <summary>
+    /// The first day whose attendance bears on a period's pay: its own, or an earlier one when a regular holiday near its start
+    /// is paid by the workday before.
+    /// </summary>
+    public static DateOnly AttendanceFrom(DateOnly periodStart, DateOnly periodEnd, IReadOnlyCollection<Holiday> holidays)
+    {
+        List<DateOnly> regular = [.. holidays.Where(h => h.Kind == HolidayKind.Regular && h.Date >= periodStart && h.Date <= periodEnd).Select(h => h.Date)];
+        return regular.Count > 0 && HolidaysFrom(regular.Min()) is var before && before < periodStart ? before : periodStart;
+    }
+
+    internal static DateOnly NominalEnd(DateOnly periodStart) => periodStart.AddDays(NominalPeriodDays - 1);
+
+    internal static decimal OvertimePremium(AttendanceSummary row, PayrollPolicy policy) =>
+        row.ApplyOvertimeRatePercentage ? row.OvertimeRatePercentageOverride ?? policy.OvertimeRatePercentage : 0m;
+
+    internal static decimal NightDiffPremium(AttendanceSummary row, PayrollPolicy policy) => row.NightDiffRatePercentageOverride ?? policy.NightDiffRatePercentage;
+
+    /// <summary>A rest day's hours past the standard day, which is where the law counts its overtime from, however long the duty was scheduled for.</summary>
+    internal static decimal RestDayOvertimeHours(AttendanceSummary row, PayrollPolicy policy) =>
+        Math.Max(PayRounding.Hours(row.WorkedHours) - policy.StandardHoursPerDay, 0m);
 
     /// <summary>
     /// By the day, the daily rate for each day credited. By the month, half the rate over the nominal days, for those days
@@ -164,36 +159,16 @@ public static class PayrollCalculator
         if (employee.EmployeeType != EmployeeType.Monthly)
         {
             // No rate yet is no days either, so the days and the pesos beside them agree.
-            var credited = employee.DailyRate > 0 ? days.Count(d => IsCredited(d, employee)) : 0;
+            var credited = employee.DailyRate > 0 ? days.Count(d => d.IsCredited(employee)) : 0;
             return (employee.DailyRate * credited, credited);
         }
 
-        var nominalEnd = periodStart.AddDays(NominalPeriodDays - 1);
+        var nominalEnd = NominalEnd(periodStart);
         var paid = rates.Divisor
-            - days.Count(d => d.Date <= nominalEnd && d.Status != PunchStatus.RestDay && !IsCredited(d, employee))
-            + days.Count(d => d.Date > nominalEnd && IsCredited(d, employee));
+            - days.Count(d => d.Date <= nominalEnd && d.Status != PunchStatus.RestDay && !d.IsCredited(employee))
+            + days.Count(d => d.Date > nominalEnd && d.IsCredited(employee));
         return (rates.Daily * paid, paid);
     }
-
-    /// <summary>
-    /// Whether basic pay pays the day. A day with a punch missing isn't paid, as its hours aren't known, and a rest day isn't
-    /// one basic pay is for. A leave day kept from before it was asked whether it's paid goes by the employee's default.
-    /// </summary>
-    private static bool IsCredited(PayDay day, Employee employee) => day.Status switch
-    {
-        PunchStatus.Complete or PunchStatus.OfficialBusiness => true,
-        PunchStatus.Leave => day.Rows[0].IsPaidLeave ?? employee.DefaultLeaveIsPaid,
-        _ => false,
-    };
-
-    private static decimal OvertimePay(AttendanceSummary row, PayRates rates, PayrollPolicy policy)
-    {
-        var premium = row.ApplyOvertimeRatePercentage ? row.OvertimeRatePercentageOverride ?? policy.OvertimeRatePercentage : 0m;
-        return rates.Hourly * TwoDecimals(row.OvertimeHours) * (1 + premium);
-    }
-
-    private static decimal NightDiffPay(AttendanceSummary row, decimal rate, PayrollPolicy policy) =>
-        rate * TwoDecimals(row.NightDiffHours) * (row.NightDiffRatePercentageOverride ?? policy.NightDiffRatePercentage);
 
     private static List<PayrollAdjustmentGroup> GroupsOf(
         Employee employee, IReadOnlyList<PayrollAdjustment> adjustments, DateOnly periodStart, DateOnly periodEnd)
@@ -213,37 +188,7 @@ public static class PayrollCalculator
         ? $"Rest Day Pay ({Text(hours.RestDay - hours.RestDayOvertime)}H + {Text(hours.RestDayOvertime)}H OT)"
         : $"Rest Day Pay ({Text(hours.RestDay)}H)";
 
-    /// <summary>The employee's days in the period, a split shift's windows as the one day they are.</summary>
-    private static List<PayDay> DaysOf(Employee employee, IReadOnlyList<AttendanceSummary> summaries, DateOnly periodStart, DateOnly periodEnd) =>
-        [.. summaries
-            .Where(s => s.EmployeeId == employee.Pin && s.ShiftDate >= periodStart && s.ShiftDate <= periodEnd)
-            .GroupBy(s => s.ShiftDate)
-            .Select(g => new PayDay(g.Key, AttendanceDayStatus.Resolve(g.Select(r => r.Status)), [.. g]))];
-
     private static string Text(decimal hours) => hours.ToString("0.00", CultureInfo.InvariantCulture);
-
-    private static decimal Pesos(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
-
-    private static decimal TwoDecimals(decimal hours) => Math.Round(hours, 2, MidpointRounding.AwayFromZero);
-
-    private sealed record PayDay(DateOnly Date, PunchStatus Status, List<AttendanceSummary> Rows);
-
-    /// <param name="Divisor">The nominal days less the rest days among them.</param>
-    /// <param name="Daily">A day's pay: the daily rate, or half the monthly one over <paramref name="Divisor"/>.</param>
-    /// <param name="Hourly">It over the policy's standard hours; 0 when the policy has none.</param>
-    /// <param name="RestDay">The hourly rate with the rest day premium: 130% by default.</param>
-    private sealed record PayRates(int Divisor, decimal Daily, decimal Hourly, decimal RestDay)
-    {
-        public static PayRates Of(Employee employee, PayrollPolicy policy, List<PayDay> days, DateOnly periodStart)
-        {
-            var nominalEnd = periodStart.AddDays(NominalPeriodDays - 1);
-            var divisor = NominalPeriodDays - days.Count(d => d.Date <= nominalEnd && d.Rows.All(r => r.ScheduleType == ScheduleType.RestDay));
-            var daily = employee.EmployeeType != EmployeeType.Monthly ? employee.DailyRate
-                : divisor > 0 ? employee.MonthlyRate / 2m / divisor : 0m;
-            var hourly = policy.StandardHoursPerDay > 0 ? daily / policy.StandardHoursPerDay : 0m;
-            return new(divisor, daily, hourly, hourly * (1 + (employee.RestDayWorkPremiumPercentage ?? policy.RestDayPremiumPercentage)));
-        }
-    }
 
     /// <summary>The period's hours of each kind, and their pesos before rounding: each day at its own rates.</summary>
     private sealed record HourlyPay(
@@ -256,19 +201,17 @@ public static class PayrollCalculator
             foreach (var row in days.SelectMany(d => d.Rows))
             {
                 var isRestDay = row.ScheduleType == ScheduleType.RestDay;
-                var restDay = isRestDay ? TwoDecimals(row.WorkedHours) : 0m;
-
-                // The law counts a rest day's overtime from the standard day, however long the duty was scheduled for.
-                var restDayOvertime = Math.Max(restDay - policy.StandardHoursPerDay, 0m);
+                var restDay = isRestDay ? PayRounding.Hours(row.WorkedHours) : 0m;
+                var restDayOvertime = isRestDay ? RestDayOvertimeHours(row, policy) : 0m;
                 sum = new(
-                    sum.Undertime + TwoDecimals(row.RemainHours),
-                    sum.Overtime + TwoDecimals(row.OvertimeHours),
-                    sum.OvertimePay + PayrollCalculator.OvertimePay(row, rates, policy),
-                    sum.NightDiff + TwoDecimals(row.NightDiffHours),
+                    sum.Undertime + PayRounding.Hours(row.RemainHours),
+                    sum.Overtime + PayRounding.Hours(row.OvertimeHours),
+                    sum.OvertimePay + (rates.Hourly * PayRounding.Hours(row.OvertimeHours) * (1 + OvertimePremium(row, policy))),
+                    sum.NightDiff + PayRounding.Hours(row.NightDiffHours),
 
                     // Night differential is on the rate in force: a rest day's, at its first tier, as the attendance doesn't
                     // say which of the night's hours were past the eighth.
-                    sum.NightDiffPay + PayrollCalculator.NightDiffPay(row, isRestDay ? rates.RestDay : rates.Hourly, policy),
+                    sum.NightDiffPay + ((isRestDay ? rates.RestDay : rates.Hourly) * PayRounding.Hours(row.NightDiffHours) * NightDiffPremium(row, policy)),
                     sum.RestDay + restDay,
                     sum.RestDayOvertime + restDayOvertime,
                     sum.RestDayPay + (rates.RestDay * (restDay - restDayOvertime)) + (rates.RestDay * (1 + policy.RestDayOvertimeRatePercentage) * restDayOvertime));

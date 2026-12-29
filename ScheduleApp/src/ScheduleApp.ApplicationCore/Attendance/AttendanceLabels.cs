@@ -14,6 +14,16 @@ public static class ScheduleTypeLabel
     };
 }
 
+/// <summary>What each kind of holiday is called on the screens, and what it pays in a line.</summary>
+public static class HolidayKindLabel
+{
+    public static string ToText(this HolidayKind kind) => kind == HolidayKind.Special ? "Special Day" : "Regular Holiday";
+
+    public static string ToNote(this HolidayKind kind) => kind == HolidayKind.Special
+        ? "Who works it is paid its premium. No work, no pay for staff paid by the day."
+        : "Who works it is paid its premium, and who doesn't is paid the day.";
+}
+
 /// <summary>What each outcome of a day is called on the screens and reports.</summary>
 public static class PunchStatusLabel
 {

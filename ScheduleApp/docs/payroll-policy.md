@@ -2,8 +2,7 @@
 
 Every pay rule ScheduleApp applies, written down so it can be checked against how
 the company actually pays people. **Part 1** is what the app does today. **Part 2**
-is where that still diverges from Philippine labor law. **Part 3** is the planned
-fix for the remainder.
+is where that still diverges from Philippine labor law.
 
 `src/ScheduleApp.ApplicationCore/Payroll/PayrollCalculator.cs` is the authority for Part 1: where this document and that file
 disagree, the file wins, and this document is to be put right.
@@ -218,41 +217,50 @@ doesn't mean re-typing that number by hand every time.
 
 ## 1.8 Holiday Pay
 
-Holidays are a hand-maintained list of dates. **There is no Regular-vs-Special
-distinction — every listed date is treated identically.** This is the largest
-remaining gap; see Part 2.
+By the Labor Code (Articles 93 and 94), its implementing rules (Book III, Rules III and IV), and the rate table of DOLE's
+Handbook on Workers' Statutory Monetary Benefits. Each date on the Holidays screen is a **Regular Holiday** or a **Special Day**
+(a special *non-working* one). A special *working* day pays as any other day, so it isn't listed.
 
-For each listed date in the period:
+**Worked**, the whole day comes to:
 
-| Situation | Pays |
-|---|---|
-| Worked (Complete, or a rest day actually worked) | One extra day's pay + a duplicate of that day's overtime pay + a duplicate of that day's night diff pay |
-| **Monthly-rated only**, not worked and not otherwise credited (Absent, Partial, unpaid Leave, unworked Rest Day) | One extra day's pay, flat — no overtime/night-diff copies |
-| Official Business or paid Leave | Nothing extra — Basic Pay already pays that day in full |
-| **Daily-rated**, not worked | Nothing |
+| Day | First 8 hours | Overtime | Night hours |
+|---|---|---|---|
+| Ordinary day | 100% | 125% | + 10% of 100% |
+| Rest day | 130% | 169% | + 10% of 130% |
+| Special day | 130% | 169% | + 10% of 130% |
+| Special day on a rest day | 150% | 195% | + 10% of 150% |
+| Regular holiday | 200% | 260% | + 10% of 200% |
+| Regular holiday on a rest day | 260% | 338% | + 10% of 260% |
 
-"One extra day's pay" is `effectiveDailyRate` for Monthly-rated, `DailyRate` for
-Daily-rated, times a configurable **Holiday premium**. Default `1.00` — one full
-extra day, reproducing PH law's 200% worked-regular-holiday rate (Basic Pay's own
-100% plus one more 100% here) exactly. Same two-tier resolution as the Rest Day
-premium:
+Basic Pay, Overtime, Night Diff and Rest Day Pay are worked out as on any day, and Holiday Pay is the rest of that figure. The
+150% is the law's own number, not 130% twice. An overtime premium set on the day itself is that day's on a holiday too, and so
+is having none.
 
-| | |
-|---|---|
-| `Employee.HolidayPremiumPercentage` | This employee's override. Blank (null) = inherit. |
-| `PayrollPolicy.HolidayPremiumPercentage` | Company default, `1.00`. Set in Settings → Payroll. |
+**Not worked**:
 
-The premium applies to **both** rows of the table above — the worked day component
-and the Monthly-rated unworked-but-still-paid one — but **not** to the OT/ND copies
-next to it, which stay a flat doubling of the day's ordinary Overtime/Night Diff pay
-regardless of what the Holiday premium is set to.
+| | Regular holiday | Special day |
+|---|---|---|
+| Paid by the day | A day's pay, if present or on paid leave on the workday before | Nothing: no work, no pay |
+| Paid by the month | A day's pay | What basic pay took off for the day, as the salary covers it |
+| Business, or paid leave | Nothing more: basic pay pays the day | The same |
 
-A holiday landing on a worked rest day **stacks additively**: Holiday Pay and Rest
-Day Pay are computed independently and both paid.
+- **The workday before** passes over rest days, days with no schedule and holidays not worked, up to 14 days back, into the
+  period before if need be. Of two holidays in a row, such as Maundy Thursday and Good Friday, both then hang on the day before the
+  first, and working the first earns the second. A day with a punch missing counts as present.
+- A day not worked is paid at 100%, whatever the premium: the premium is for the work.
+- By the month, a regular holiday on an unworked rest day, or on the 31st, still pays a day more. The law doesn't ask for it;
+  it's what the company already gave.
 
-Holiday Pay is not its own gross-pay line. It is surfaced through the editable
-**Premium Pay** adjustment, whose amount is seeded from this figure and gated on
-`QualifiesForPremiumPay`. A person can overwrite the seeded amount.
+| Premium | Default | Where |
+|---|---|---|
+| Regular holiday | 100% | Settings → Payroll; an employee's own in Employees |
+| Special day | 30% | Settings → Payroll |
+| Special day on a rest day | 50% | Settings → Payroll |
+| Overtime on a rest day or a holiday | 30% | Settings → Payroll |
+
+Holiday Pay isn't a line of its own: the **Premium Pay** line starts from it, and someone may type over it. An employee without
+`QualifiesForPremiumPay` has no such line, so gets none of it. The law exempts few (managers, and field staff whose hours
+aren't supervised), so the Payroll screen warns of anyone it's left out for.
 
 ## 1.9 Adjustments
 
@@ -303,7 +311,8 @@ A rate that never ends, such as ₱15,000 ÷ 13 ÷ 8, is still cut off somewhere
 | **Rest day OT premium** | **30%** | Settings → Payroll |
 | Night diff window | 22:00–06:00 | Settings → Attendance |
 | Net pay rounding | ₱0.01 | Settings → Payroll |
-| **Holiday premium** | **100%** (one extra day) | Settings → Payroll; **per-employee override** in Employees |
+| **Regular holiday premium** | **100%** (one extra day) | Settings → Payroll; **per-employee override** in Employees |
+| **Special day premium** | **30%**, and **50%** on a rest day | Settings → Payroll |
 | Pay type, daily/monthly rate | — | Employees → Payroll |
 | **Default work time (hours)** | **10** | Settings → Attendance; **per-employee suggestion** in Employees (a scheduling starting point, not a resolved rate) |
 
@@ -318,100 +327,8 @@ Eligibility flags, all per employee: `QualifiesForOvertime` (default **on**),
 
 | # | Rule | Today | Should be |
 |---|---|---|---|
-| 1 | Special non-working day | **200%** — treated identically to a regular holiday | **130%** worked; **no pay** if unworked |
-| 2 | Special non-working day on a rest day | 230% | **150%** |
-| 3 | Regular holiday on a rest day | 230% | **260%** |
-| 4 | Overtime on a regular holiday | 250% (125% paid twice) | **260%** (200% × 1.30) |
-| 5 | Holiday OT/night-diff copies on a rest day | Taken against the base hourly rate | Should follow the day's actual rate, as §1.6 now does |
+| 1 | Night hours that are overtime | 10% of the day's first-8-hours rate: 135% on an ordinary day | 10% of the overtime rate: 137.5% |
+| 2 | Two regular holidays on one date | Paid as one | 300% worked, 200% not. Type over Premium Pay |
+| 3 | Official Business on a holiday | Basic pay alone | If it counts as work, the holiday's rate |
 
-**All five have the same root cause**: a holiday carries no Regular-vs-Special
-classification, so there is nothing to branch on. None can be fixed in isolation.
-
-Gap 5 is marked in the code (`HolidayPay`) rather than fixed, because
-correcting it alone would move Holiday-on-Rest-Day figures without the
-classification that determines what they should actually be.
-
-**Already closed** (shipped 2026-09-08): rest day first-8-hours defaulting to 0%
-instead of 130%; no 8-hour boundary on rest days; night differential taken against
-the base rate on premium days.
-
----
-
-# Part 3 — Planned: holiday classification
-
-Not built. This is the design, recorded so the gaps above have an agreed
-destination.
-
-## 3.1 Target rate table
-
-`P` = the rest-day premium (30%). Every overtime figure is that day's own
-first-8-hours rate × 1.30.
-
-| Day | First 8 hours | Beyond 8 hours |
-|---|---|---|
-| Ordinary day | 100% | 125% |
-| Rest day | 130% | 169% |
-| Special non-working day | 130% | 169% |
-| Special non-working day **+ rest day** | 150% | 195% |
-| Regular holiday | 200% | 260% |
-| Regular holiday **+ rest day** | 260% | 338% |
-
-**150% is statutory, not derived** — it is not `1.30 × 1.30 = 169%`. It needs its
-own configurable value rather than being computed from the rest-day premium.
-
-## 3.2 How the components divide up
-
-Keep today's split, where Basic Pay / Rest Day Pay / Overtime / Night Diff are
-computed normally and Holiday Pay adds the **extra** on top. The rule becomes:
-each component pays the delta between the day's full statutory factor and what the
-other lines already paid.
-
-```
-totalDayFactor:
-  Regular, ordinary day  →  1 + RegularHolidayPremium                = 2.00
-  Regular, rest day      → (1 + RegularHolidayPremium) × (1 + P)     = 2.60
-  Special, ordinary day  →  1 + SpecialHolidayPremium                = 1.30
-  Special, rest day      →  1 + SpecialHolidayOnRestDayPremium       = 1.50
-
-alreadyPaidFactor:
-  rest day   → 1 + P     (the Rest Day Pay line covers it)
-  otherwise  → 1.00      (Basic Pay covers it)
-
-holiday day component = day rate × (totalDayFactor − alreadyPaidFactor)
-```
-
-Which lands exactly on the table: regular + rest = `1.30 + 1.30 = 2.60`; special +
-rest = `1.30 + 0.20 = 1.50`; special ordinary = `1.00 + 0.30 = 1.30`; regular
-ordinary = `1.00 + 1.00 = 2.00`.
-
-## 3.3 What this changes in pesos
-
-Daily-rated ₱800/day unless noted.
-
-| Scenario | Today | Planned |
-|---|---|---|
-| Regular holiday on a worked rest day | holiday component ₱800.00 | **₱1,040.00** |
-| Special non-working day, worked, ordinary day | ₱800.00 | **₱240.00** ← *decrease* |
-| Special non-working day, unworked, Monthly-rated | one full day | **₱0.00** ← *decrease* |
-| Overtime on a regular holiday | 250% | **260%** |
-
-⚠️ **Two of these reduce pay.** Paying a full day for an *unworked* special
-non-working day is not standard ("no work, no pay" absent a company grant), and a
-worked special non-working day should be 130%, not the 200% the app currently
-gives it. Both are corrections, but both take money away from a scenario that
-currently pays more — they need an explicit decision before they ship, not a
-silent landing.
-
-## 3.4 Scope
-
-- `HolidayType { Regular, SpecialNonWorking }` on the `Holiday` model, defaulting
-  to `Regular` so existing rows keep today's behaviour.
-- A migration, plus a Type column on the Holidays screen.
-- `PayrollCalculator`'s holiday parameter becomes date → type.
-- Three policy settings, not two new ones: `PayrollPolicy`/`Employee`
-  `HolidayPremiumPercentage` (shipped, §1.11) becomes `RegularHolidayPremiumPercentage`
-  (rename, same 1.00 default and existing per-employee override — a holiday with no
-  classification yet is a Regular one) plus two genuinely new fields, special holiday
-  premium (0.30) and special-on-rest-day premium (0.50). The rename has to be a rename in the
-  migration too, or the per-employee overrides are lost.
-- A pure rate-table helper, unit-tested directly against the six rows in §3.1.
+The first needs the attendance to say which of the night's hours were overtime.

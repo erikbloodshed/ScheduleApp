@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using ScheduleApp.Domain.Entities;
+using ScheduleApp.Domain.Enums;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -20,7 +21,7 @@ public partial class HolidayEntityType
             "ScheduleApp.Domain.Entities.Holiday",
             typeof(Holiday),
             baseEntityType,
-            propertyCount: 3,
+            propertyCount: 4,
             unnamedIndexCount: 1,
             keyCount: 1);
 
@@ -43,6 +44,17 @@ public partial class HolidayEntityType
             sentinel: new DateOnly(1, 1, 1));
         date.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         date.AddAnnotation("Relational:ColumnName", "date");
+
+        var kind = runtimeEntityType.AddProperty(
+            "Kind",
+            typeof(HolidayKind),
+            propertyInfo: typeof(Holiday).GetProperty("Kind", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Holiday).GetField("<Kind>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            maxLength: 20,
+            providerPropertyType: typeof(string));
+        kind.SetSentinelFromProviderValue("Regular");
+        kind.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        kind.AddAnnotation("Relational:ColumnName", "kind");
 
         var name = runtimeEntityType.AddProperty(
             "Name",

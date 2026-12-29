@@ -62,3 +62,6 @@ Run all of this on the PC that has both databases, in an administrator PowerShel
 - An employee's ID can't be changed any more. Someone enrolled under the wrong number is added again under the right one.
 - The earlier database is left as it was. If you have to go back, enable and start the push listener again; what was entered in
   the new app since isn't in the earlier one.
+
+Holidays come over as regular ones, as the earlier app paid them all. Before opening a payroll, set the special days on the
+Holidays screen.

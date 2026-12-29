@@ -100,7 +100,7 @@ public sealed class Employee
     public decimal DefaultPagIbig { get; set; }
 
     /// <summary>
-    /// The premium for a holiday, over the day's own pay (1.00 for a day more); null for the policy's. Matters only with
+    /// The premium for a regular holiday, over the day's own pay (1.00 for a day more); null for the policy's. Matters only with
     /// <see cref="QualifiesForPremiumPay"/>.
     /// </summary>
     public decimal? HolidayPremiumPercentage { get; set; }

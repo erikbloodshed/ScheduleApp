@@ -34,7 +34,7 @@ public class PayslipPagesTests
         NightDiffHours = 0m,
         RestDayHours = 0m,
         RestDayPayAmount = 0m,
-        HolidayWorkedDays = 0,
+        HolidayPaidDays = 0,
         HolidayPayAmount = 0m,
         UnscheduledDayCount = 0,
         NetPayRoundingMultiple = 0.01m,

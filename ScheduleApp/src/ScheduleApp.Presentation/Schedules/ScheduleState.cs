@@ -53,7 +53,7 @@ public sealed class ScheduleState : ScreenState, IDisposable
         CancelApplyCommand = ScreenCommand.Of(() => Applying = null);
         LeaveCommand = new ScreenCommand(() => RunSafelyAsync(() => SaveAsync(new() { ScheduleType = ScheduleType.Leave, IsPaidLeave = true })), () => MaySet);
         ClearCommand = new ScreenCommand(ClearAsync, () => MaySet);
-        MarkHolidayCommand = new ScreenCommand(() => RunSafelyAsync(MarkHolidayAsync), () => MayEdit && _selected.Count == 1 && SelectedHolidays.Count == 0);
+        MarkHolidayCommand = new ScreenCommand<HolidayKind>(kind => RunSafelyAsync(() => MarkHolidayAsync(kind)), _ => MayEdit && _selected.Count == 1 && SelectedHolidays.Count == 0);
         RemoveHolidayCommand = new ScreenCommand(RemoveHolidaysAsync, () => MayEdit && SelectedHolidays.Count > 0);
         AddEntryCommand = new ScreenCommand(() => RunSafelyAsync(AddEntryAsync), () => _user.CanEdit(AccessArea.Attendance) && OneDay is not null);
         PunchesCommand = new ScreenCommand(() => Punches.OpenAsync(Shown!.Pin, OneDay!.Date), () => _user.CanView(AccessArea.Attendance) && OneDay?.Shape is not null);
@@ -84,7 +84,7 @@ public sealed class ScheduleState : ScreenState, IDisposable
 
     public ScreenCommand ClearCommand { get; }
 
-    public ScreenCommand MarkHolidayCommand { get; }
+    public ScreenCommand<HolidayKind> MarkHolidayCommand { get; }
 
     public ScreenCommand RemoveHolidayCommand { get; }
 
@@ -304,12 +304,12 @@ public sealed class ScheduleState : ScreenState, IDisposable
         });
     }
 
-    private async Task MarkHolidayAsync()
+    private async Task MarkHolidayAsync(HolidayKind kind)
     {
         var date = SelectedDates[0];
-        if (await AskName.Handle(new("Mark as Holiday", "Name", "Holiday", "For everyone: whoever works it is paid its premium.")) is { } name)
+        if (await AskName.Handle(new($"Mark as {kind.ToText()}", "Name", "Holiday", $"For everyone. {kind.ToNote()}")) is { } name)
         {
-            await _services.Holidays.SaveAsync(new(0, date, name), CancellationToken.None);
+            await _services.Holidays.SaveAsync(new(0, date, name, kind), CancellationToken.None);
             Ask();
             SuccessMessage = $"{name.Trim()} added.";
         }

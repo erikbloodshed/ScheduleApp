@@ -9,8 +9,10 @@
         <FormRow Label="Overtime" For="pay-overtime"><PercentField ID="pay-overtime" Value="Policy.OvertimeRatePercentage" ValueChanged="v => Policy.OvertimeRatePercentage = v ?? 0" /></FormRow>
         <FormRow Label="Night Differential" For="pay-night"><PercentField ID="pay-night" Value="Policy.NightDiffRatePercentage" ValueChanged="v => Policy.NightDiffRatePercentage = v ?? 0" /></FormRow>
         <FormRow Label="Rest Day" For="pay-rest-day"><PercentField ID="pay-rest-day" Value="Policy.RestDayPremiumPercentage" ValueChanged="v => Policy.RestDayPremiumPercentage = v ?? 0" /></FormRow>
-        <FormRow Label="Rest Day Overtime" For="pay-rest-day-overtime"><PercentField ID="pay-rest-day-overtime" Value="Policy.RestDayOvertimeRatePercentage" ValueChanged="v => Policy.RestDayOvertimeRatePercentage = v ?? 0" Tooltip="On top of the rest day's rate" /></FormRow>
-        <FormRow Label="Holiday" For="pay-holiday"><PercentField ID="pay-holiday" Value="Policy.HolidayPremiumPercentage" ValueChanged="v => Policy.HolidayPremiumPercentage = v ?? 0" Tooltip="100% pays the day twice" /></FormRow>
+        <FormRow Label="Rest Day and Holiday Overtime" For="pay-rest-day-overtime"><PercentField ID="pay-rest-day-overtime" Value="Policy.RestDayOvertimeRatePercentage" ValueChanged="v => Policy.RestDayOvertimeRatePercentage = v ?? 0" Tooltip="On top of that day's rate" /></FormRow>
+        <FormRow Label="Regular Holiday" For="pay-holiday"><PercentField ID="pay-holiday" Value="Policy.HolidayPremiumPercentage" ValueChanged="v => Policy.HolidayPremiumPercentage = v ?? 0" Tooltip="100% pays the day twice" /></FormRow>
+        <FormRow Label="Special Day" For="pay-special-day"><PercentField ID="pay-special-day" Value="Policy.SpecialDayPremiumPercentage" ValueChanged="v => Policy.SpecialDayPremiumPercentage = v ?? 0" Tooltip="For a special non-working day worked" /></FormRow>
+        <FormRow Label="Special Day on a Rest Day" For="pay-special-rest-day"><PercentField ID="pay-special-rest-day" Value="Policy.SpecialDayOnRestDayPremiumPercentage" ValueChanged="v => Policy.SpecialDayOnRestDayPremiumPercentage = v ?? 0" Tooltip="In place of the two premiums" /></FormRow>
     </section>
     <section class="card fixed-card">
         <h2 class="section-header">Pay</h2>

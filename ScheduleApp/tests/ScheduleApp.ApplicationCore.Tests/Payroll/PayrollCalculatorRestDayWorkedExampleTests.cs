@@ -192,7 +192,7 @@ public class PayrollCalculatorRestDayWorkedExampleTests
             (excessDayHoliday, MakeAbsent));
 
         var result = PayrollCalculator.Calculate(
-            employee, Policy, summaries, [], start, end, holidayDates: [excessDayHoliday]);
+            employee, Policy, summaries, [], start, end, holidays: [new() { Date = excessDayHoliday }]);
 
         // Basic Pay: unchanged from the non-Holiday version of this exact
         // scenario -- an Absent excess day is still neutral, forfeiting only
@@ -210,7 +210,7 @@ public class PayrollCalculatorRestDayWorkedExampleTests
         // 1,153.846154m -> 1,153.85m, same figure an unworked Holiday inside
         // the nominal window would earn.
         result.HolidayPayAmount.Should().Be(1153.85m);
-        result.HolidayWorkedDays.Should().Be(1);
+        result.HolidayPaidDays.Should().Be(1);
     }
 
     [Test]

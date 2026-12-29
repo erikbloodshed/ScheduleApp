@@ -106,12 +106,12 @@ public class ScheduleEditorTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         using var admin = await AdminAsync();
         var holidays = UseCase<IHolidayEditor>(admin);
-        var id = await holidays.SaveAsync(new(0, new(2026, 6, 12), "Independence Day"), Cancellation);
+        var id = await holidays.SaveAsync(new(0, new(2026, 6, 12), "Independence Day", HolidayKind.Regular), Cancellation);
 
-        var again = () => holidays.SaveAsync(new(0, new(2026, 6, 12), "Another"), Cancellation);
+        var again = () => holidays.SaveAsync(new(0, new(2026, 6, 12), "Another", HolidayKind.Regular), Cancellation);
 
         await again.Should().ThrowAsync<BusinessRuleException>().WithMessage("June 12, 2026 is already listed, as Independence Day.");
-        (await holidays.SaveAsync(new(id, new(2026, 6, 13), "Moved"), Cancellation)).Should().Be(id);
-        (await holidays.ListAsync(Cancellation)).Should().Equal(new HolidayDetail(id, new(2026, 6, 13), "Moved"));
+        (await holidays.SaveAsync(new(id, new(2026, 6, 13), "Moved", HolidayKind.Special), Cancellation)).Should().Be(id);
+        (await holidays.ListAsync(Cancellation)).Should().Equal(new HolidayDetail(id, new(2026, 6, 13), "Moved", HolidayKind.Special));
     }
 }

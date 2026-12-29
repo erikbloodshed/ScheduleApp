@@ -57,7 +57,11 @@ public sealed record PayrollResult
     /// <summary>What the period's holidays come to, which the Premium Pay line starts from. Not in the totals by itself.</summary>
     public required decimal HolidayPayAmount { get; init; }
 
-    public required int HolidayWorkedDays { get; init; }
+    /// <summary>The holidays it's for, worked or not.</summary>
+    public required int HolidayPaidDays { get; init; }
+
+    /// <summary>Whether the period's holidays come to something the payslip hasn't: the employee isn't given Premium Pay.</summary>
+    public bool IsHolidayPayLeftOut => HolidayPayAmount > 0 && GrossPayAdjustmentGroups.All(g => g.Type != PayrollAdjustmentType.PremiumHoliday);
 
     /// <summary>The hours short of the schedule, whether or not they're deducted.</summary>
     public required decimal UndertimeHours { get; init; }

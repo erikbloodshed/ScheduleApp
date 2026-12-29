@@ -16,7 +16,7 @@ partial class ScheduleAppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229084420_InitialCreate";
+    public override string LastMigrationId => "20261229114339_HolidayKinds";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -493,6 +493,12 @@ partial class ScheduleAppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("date");
 
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(200)
@@ -659,6 +665,16 @@ partial class ScheduleAppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("rest_day_premium_percentage");
+
+                b.Property<decimal>("SpecialDayOnRestDayPremiumPercentage")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("special_day_on_rest_day_premium_percentage");
+
+                b.Property<decimal>("SpecialDayPremiumPercentage")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("special_day_premium_percentage");
 
                 b.Property<decimal>("StandardHoursPerDay")
                     .HasPrecision(18, 4)

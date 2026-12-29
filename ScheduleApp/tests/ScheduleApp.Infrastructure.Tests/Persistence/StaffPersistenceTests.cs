@@ -122,7 +122,10 @@ public class StaffPersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
         var id = await holidays.SaveAsync(new Holiday { Date = new(2026, 6, 12), Name = "Independence Day" }, Cancellation);
         await holidays.SaveAsync(new Holiday { Date = new(2026, 12, 25), Name = "Christmas" }, Cancellation);
 
-        (await holidays.ListDatesAsync(new(2026, 6, 12), new(2026, 6, 30), Cancellation)).Should().Equal(new DateOnly(2026, 6, 12));
+        await holidays.SaveAsync(new Holiday { Date = new(2026, 8, 21), Name = "Ninoy Aquino Day", Kind = HolidayKind.Special }, Cancellation);
+
+        (await holidays.ListAsync(new(2026, 6, 12), new(2026, 8, 21), Cancellation)).Select(h => (h.Date, h.Kind)).Should()
+            .Equal((new DateOnly(2026, 6, 12), HolidayKind.Regular), (new DateOnly(2026, 8, 21), HolidayKind.Special));
         (await holidays.FindByDateAsync(new(2026, 6, 12), Cancellation))!.Id.Should().Be(id);
         await holidays.DeleteAsync(id, Cancellation);
         (await holidays.SaveAsync(new Holiday { Id = id, Date = new(2026, 6, 12), Name = "Back" }, Cancellation)).Should().Be(0, "it's gone");

@@ -55,8 +55,8 @@ internal sealed class PayrollQueries(
         PeriodRules.EnsureValid(from, to);
         var paid = await employees.ListByPinsAsync(pins, cancellationToken);
         var policy = await settings.GetPayrollPolicyAsync(cancellationToken);
-        var holidayDates = await holidays.ListDatesAsync(from, to, cancellationToken);
-        var days = (await attendance.ReadAsync(from, to, pins, cancellationToken)).Summaries.ToLookup(s => s.EmployeeId);
+        var listed = await holidays.ListAsync(PayrollCalculator.HolidaysFrom(from), to, cancellationToken);
+        var days = (await attendance.ReadAsync(PayrollCalculator.AttendanceFrom(from, to, listed), to, pins, cancellationToken)).Summaries.ToLookup(s => s.EmployeeId);
         var lines = await payroll.ListAdjustmentsAsync(pins, from, to, cancellationToken);
         if (UsualLinesFor(lines).Count > 0)
         {
@@ -81,15 +81,15 @@ internal sealed class PayrollQueries(
             AttendanceSummary[] own = [.. days[employee.Pin]];
             return new Payslip(
                 PayrollCalculator.Calculate(
-                    employee, policy, own, [.. linesOf[employee.Pin]], from, to, waived.Contains(employee.Pin), holidayDates),
-                own);
+                    employee, policy, own, [.. linesOf[employee.Pin]], from, to, waived.Contains(employee.Pin), listed),
+                [.. own.Where(d => d.ShiftDate >= from)]);
         })];
 
         IReadOnlyList<PayrollAdjustment> UsualLinesFor(IReadOnlyList<PayrollAdjustment> saved)
         {
             var savedOf = saved.ToLookup(l => l.EmployeeId);
             return [.. paid.SelectMany(employee => UsualLines.ChangesFor(
-                employee, policy, [.. days[employee.Pin]], [.. savedOf[employee.Pin]], from, to, holidayDates))];
+                employee, policy, [.. days[employee.Pin]], [.. savedOf[employee.Pin]], from, to, listed))];
         }
     }
 }

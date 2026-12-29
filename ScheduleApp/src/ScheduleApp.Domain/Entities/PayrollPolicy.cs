@@ -24,13 +24,22 @@ public sealed class PayrollPolicy
     public decimal RestDayPremiumPercentage { get; set; } = 0.30m;
 
     /// <summary>
-    /// The premium for a rest day's hours past <see cref="StandardHoursPerDay"/>, on the rest day's rate and not beside it:
-    /// 1.30 × 1.30 = 169% by law, never 160%.
+    /// The premium for a rest day's hours past <see cref="StandardHoursPerDay"/>, and for a holiday's overtime, on that day's
+    /// rate and not beside it: 1.30 × 1.30 = 169% by law, never 160%, and 2.00 × 1.30 = 260% on a regular holiday.
     /// </summary>
     public decimal RestDayOvertimeRatePercentage { get; set; } = 0.30m;
 
-    /// <summary>The premium for a holiday, on top of the day's own pay: 1.00 pays the day twice. An employee's own wins.</summary>
+    /// <summary>The premium for a regular holiday worked: 1.00 pays the day twice, as the law has it. An employee's own wins.</summary>
     public decimal HolidayPremiumPercentage { get; set; } = 1.00m;
+
+    /// <summary>The premium for a special non-working day worked: 130% by law.</summary>
+    public decimal SpecialDayPremiumPercentage { get; set; } = 0.30m;
+
+    /// <summary>
+    /// The premium for a special non-working day worked that's the employee's rest day too: 150% by law, a figure of its own and
+    /// not the two premiums together.
+    /// </summary>
+    public decimal SpecialDayOnRestDayPremiumPercentage { get; set; } = 0.50m;
 
     /// <summary>What net pay is rounded to the nearest multiple of: 0.01 leaves it be, and so does 0 or less.</summary>
     public decimal NetPayRoundingMultiple { get; set; } = 0.01m;

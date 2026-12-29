@@ -28,7 +28,7 @@ internal sealed class HolidayEditor(IUnitOfWork unitOfWork, IHolidayRepository h
     public async Task<IReadOnlyList<HolidayDetail>> ListAsync(CancellationToken cancellationToken)
     {
         _ = current.User;
-        return [.. (await holidays.ListAsync(cancellationToken)).Select(h => new HolidayDetail(h.Id, h.Date, h.Name))];
+        return [.. (await holidays.ListAsync(cancellationToken)).Select(h => new HolidayDetail(h.Id, h.Date, h.Name, h.Kind))];
     }
 
     public async Task<int> SaveAsync(HolidayDetail holiday, CancellationToken cancellationToken)
@@ -49,7 +49,7 @@ internal sealed class HolidayEditor(IUnitOfWork unitOfWork, IHolidayRepository h
                         $"{holiday.Date.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)} is already listed, as {listed.Name}.");
                 }
 
-                var saved = await holidays.SaveAsync(new Holiday { Id = holiday.Id, Date = holiday.Date, Name = name }, cancellationToken);
+                var saved = await holidays.SaveAsync(new Holiday { Id = holiday.Id, Date = holiday.Date, Name = name, Kind = holiday.Kind }, cancellationToken);
                 return saved != 0 ? saved : throw new BusinessRuleException("That holiday isn't there any more. It may have been deleted on another PC.");
             },
             cancellationToken);

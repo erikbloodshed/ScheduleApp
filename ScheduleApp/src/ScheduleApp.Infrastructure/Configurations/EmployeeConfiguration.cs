@@ -32,6 +32,7 @@ public sealed class HolidayConfiguration : IEntityTypeConfiguration<Holiday>
     public void Configure(EntityTypeBuilder<Holiday> builder)
     {
         builder.Property(h => h.Name).HasMaxLength(Holiday.NameMaxLength);
+        builder.Property(h => h.Kind).HasConversion<string>().HasMaxLength(20);
         builder.HasIndex(h => h.Date).IsUnique();
     }
 }

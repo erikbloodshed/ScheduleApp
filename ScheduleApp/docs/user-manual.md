@@ -45,7 +45,10 @@ those days alone.
 
 Each past day has a mark: a green tick for complete, orange when a punch is missing, red for absent.
 
-**Holidays** has its own screen, a year at a time.
+**Holidays** has its own screen, a year at a time. Say which kind each is, as the year's proclamation has it: a **Regular Holiday**
+is paid even when it isn't worked, and double when it is; a **Special Day** (non-working) pays 30% more to who works it. Leave
+special *working* days out. Someone is paid for holidays only with **Premium pay** ticked in Employees; Payroll warns when it
+isn't.
 
 ### Excel
 

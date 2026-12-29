@@ -1,3 +1,4 @@
+using ScheduleApp.ApplicationCore.Attendance;
 using ScheduleApp.Domain.Enums;
 using ScheduleApp.Presentation.App;
 using ScheduleApp.UseCases.Schedules;
@@ -49,6 +50,17 @@ public sealed class HolidaysState : ScreenState
     /// <inheritdoc cref="Date"/>
     public string Name { get; set => RaiseAndSetIfChanged(ref field, value ?? string.Empty); } = string.Empty;
 
+    /// <inheritdoc cref="Date"/>
+    public HolidayKind Kind { get; set => RaiseAndSetIfChanged(ref field, value); }
+
+    public Task SetKindAsync(HolidayDetail holiday, HolidayKind kind) => RunWithConfirmationAsync(
+        $"Make {holiday.Name} a {kind.ToText().ToLowerInvariant()}? {kind.ToNote()} Everyone's pay for the day changes.",
+        async () =>
+        {
+            await _editor.SaveAsync(holiday with { Kind = kind }, CancellationToken.None);
+            await LoadAsync();
+        });
+
     public Task RenameAsync(HolidayDetail holiday) => RunSafelyAsync(async () =>
     {
         if (await AskName.Handle(new("Rename Holiday", "Name", holiday.Name)) is { } name)
@@ -82,9 +94,9 @@ public sealed class HolidaysState : ScreenState
     private async Task AddAsync()
     {
         var date = Date ?? throw new BusinessRuleException("Give the holiday a date.");
-        await _editor.SaveAsync(new(0, date, Name), CancellationToken.None);
+        await _editor.SaveAsync(new(0, date, Name, Kind), CancellationToken.None);
         var name = Name.Trim();
-        (Date, Name) = (null, string.Empty);
+        (Date, Name, Kind) = (null, string.Empty, HolidayKind.Regular);
         _all = await _editor.ListAsync(CancellationToken.None);
         ShowYear(date.Year);
         SuccessMessage = $"{name} added.";

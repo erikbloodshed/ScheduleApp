@@ -15,9 +15,9 @@ public static class UsualLines
     public const string EnteredBy = "Employee default";
 
     /// <summary>The lines to add, with Id 0, and those to write over, with their amounts as they should be now.</summary>
-    /// <param name="summaries">The period's days, this employee's among them.</param>
+    /// <param name="summaries">The period's days, this employee's among them, and those before it that a holiday goes by.</param>
     /// <param name="saved">The employee's lines of the period.</param>
-    /// <param name="holidays">The period's holidays.</param>
+    /// <param name="holidays">The period's holidays, and those just before it (<see cref="PayrollCalculator.HolidaysFrom"/>).</param>
     public static IReadOnlyList<PayrollAdjustment> ChangesFor(
         Employee employee,
         PayrollPolicy policy,
@@ -25,7 +25,7 @@ public static class UsualLines
         IReadOnlyList<PayrollAdjustment> saved,
         DateOnly periodStart,
         DateOnly periodEnd,
-        IReadOnlyCollection<DateOnly> holidays)
+        IReadOnlyCollection<Holiday> holidays)
     {
         ArgumentNullException.ThrowIfNull(employee);
         List<PayrollAdjustment> changes = [];
@@ -64,7 +64,7 @@ public static class UsualLines
         IReadOnlyList<AttendanceSummary> summaries,
         DateOnly periodStart,
         DateOnly periodEnd,
-        IReadOnlyCollection<DateOnly> holidays)
+        IReadOnlyCollection<Holiday> holidays)
     {
         var hasMonthStart = periodStart.Day == 1 || FirstOfMonth(periodEnd) >= periodStart;
         var hasMonthEnd = LastOfMonth(periodStart) <= periodEnd || LastOfMonth(periodEnd) == periodEnd;
@@ -76,7 +76,7 @@ public static class UsualLines
             yield return (
                 PayrollAdjustmentType.PremiumHoliday,
                 employee.DefaultPremiumPay,
-                holidays.Count == 0
+                holidays.All(h => h.Date < periodStart || h.Date > periodEnd)
                     ? employee.DefaultPremiumPay
                     : PayrollCalculator.CalculateHolidayPay(employee, policy, summaries, periodStart, periodEnd, holidays).HolidayPayAmount);
         }

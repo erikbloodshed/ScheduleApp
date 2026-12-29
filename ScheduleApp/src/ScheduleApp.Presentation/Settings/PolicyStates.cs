@@ -34,7 +34,8 @@ public sealed class PayrollSettingsState(ISettingsEditor settings, ILogger logge
 
     protected override object Fields =>
         ((Policy.StandardHoursPerDay, Policy.OvertimeRatePercentage, Policy.NightDiffRatePercentage, Policy.RestDayPremiumPercentage),
-         (Policy.RestDayOvertimeRatePercentage, Policy.HolidayPremiumPercentage, Policy.NetPayRoundingMultiple, Policy.CompanyName));
+         (Policy.RestDayOvertimeRatePercentage, Policy.HolidayPremiumPercentage, Policy.SpecialDayPremiumPercentage, Policy.SpecialDayOnRestDayPremiumPercentage),
+         (Policy.NetPayRoundingMultiple, Policy.CompanyName));
 
     protected override async Task ReadAsync() => Policy = await settings.GetPayrollAsync(CancellationToken.None);
 

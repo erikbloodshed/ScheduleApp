@@ -12,7 +12,7 @@ namespace ScheduleApp.Infrastructure.CompiledModels;
 public partial class ScheduleAppDbContextModel
 {
     private ScheduleAppDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("93344f9d-59cf-4312-bf08-61ac8f4347a1"), entityTypeCount: 21)
+        : base(skipDetectChanges: false, modelId: new Guid("f5be4ea6-a599-47b5-95c9-913642184061"), entityTypeCount: 21)
     {
     }
 

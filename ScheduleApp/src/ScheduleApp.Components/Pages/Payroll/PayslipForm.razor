@@ -16,6 +16,10 @@
     {
         <p class="warn-text"><Icon Of="AppIcon.Warning" /> @(Result.UnscheduledDayCount == 1 ? "1 day" : $"{Result.UnscheduledDayCount} days") of the period without a schedule. Schedule every day, rest days too, or the pay may be off.</p>
     }
+    @if (Result.IsHolidayPayLeftOut)
+    {
+        <p class="warn-text"><Icon Of="AppIcon.Warning" /> The period's holidays come to ₱@Amount(Result.HolidayPayAmount), which isn't on this payslip: Premium Pay isn't ticked for the employee, in Employees.</p>
+    }
     <div class="payslip-columns">
         <div>
             <h3 class="form-subheader">Gross Pay</h3>

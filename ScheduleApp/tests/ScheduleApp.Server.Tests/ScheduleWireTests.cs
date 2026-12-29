@@ -68,8 +68,8 @@ public class ScheduleWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 
         var day = (await queries.ListAsync(new(Monday, Monday.AddDays(6), [7]), Cancellation)).Should().ContainSingle().Subject;
         day.Should().BeEquivalentTo(new ScheduleDay(7, Monday, Split));
-        var holiday = await holidays.SaveAsync(new(0, new(2026, 6, 12), "Independence Day"), Cancellation);
-        (await holidays.ListAsync(Cancellation)).Should().Equal(new HolidayDetail(holiday, new(2026, 6, 12), "Independence Day"));
+        var holiday = await holidays.SaveAsync(new(0, new(2026, 6, 12), "Independence Day", HolidayKind.Special), Cancellation);
+        (await holidays.ListAsync(Cancellation)).Should().Equal(new HolidayDetail(holiday, new(2026, 6, 12), "Independence Day", HolidayKind.Special));
         await holidays.DeleteAsync(holiday, Cancellation);
         (await holidays.ListAsync(Cancellation)).Should().BeEmpty();
     }

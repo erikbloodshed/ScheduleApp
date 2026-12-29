@@ -32,8 +32,10 @@ public static class SettingsRules
         policy.OvertimeRatePercentage = NumberRules.NotNegative(policy.OvertimeRatePercentage, "the overtime premium");
         policy.NightDiffRatePercentage = NumberRules.NotNegative(policy.NightDiffRatePercentage, "the night differential");
         policy.RestDayPremiumPercentage = NumberRules.NotNegative(policy.RestDayPremiumPercentage, "the rest day premium");
-        policy.RestDayOvertimeRatePercentage = NumberRules.NotNegative(policy.RestDayOvertimeRatePercentage, "the rest day overtime premium");
-        policy.HolidayPremiumPercentage = NumberRules.NotNegative(policy.HolidayPremiumPercentage, "the holiday premium");
+        policy.RestDayOvertimeRatePercentage = NumberRules.NotNegative(policy.RestDayOvertimeRatePercentage, "the rest day and holiday overtime premium");
+        policy.HolidayPremiumPercentage = NumberRules.NotNegative(policy.HolidayPremiumPercentage, "the regular holiday premium");
+        policy.SpecialDayPremiumPercentage = NumberRules.NotNegative(policy.SpecialDayPremiumPercentage, "the special day premium");
+        policy.SpecialDayOnRestDayPremiumPercentage = NumberRules.NotNegative(policy.SpecialDayOnRestDayPremiumPercentage, "the premium of a special day on a rest day");
         policy.NetPayRoundingMultiple = NumberRules.Positive(policy.NetPayRoundingMultiple, "the net pay rounding");
         policy.CompanyName = TextRules.Required(policy.CompanyName, PayrollPolicy.CompanyNameMaxLength, "the company's name to print on the payslips");
     }

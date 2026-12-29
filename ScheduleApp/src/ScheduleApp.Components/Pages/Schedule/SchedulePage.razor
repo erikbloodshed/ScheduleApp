@@ -144,7 +144,7 @@
             });
             items.Add(new("Remove Schedule", State.ClearCommand) { Icon = AppIcon.Remove });
             items.Add(TreeMenuItem.Separator);
-            items.Add(new("Mark as Holiday…", State.MarkHolidayCommand));
+            items.AddRange(Enum.GetValues<HolidayKind>().Select(kind => new TreeMenuItem($"Mark as {kind.ToText()}…", State.MarkHolidayCommand, kind)));
             items.Add(new("Remove Holiday", State.RemoveHolidayCommand));
             items.Add(TreeMenuItem.Separator);
         }

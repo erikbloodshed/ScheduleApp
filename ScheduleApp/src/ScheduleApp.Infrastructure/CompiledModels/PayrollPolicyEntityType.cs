@@ -20,7 +20,7 @@ public partial class PayrollPolicyEntityType
             "ScheduleApp.Domain.Entities.PayrollPolicy",
             typeof(PayrollPolicy),
             baseEntityType,
-            propertyCount: 10,
+            propertyCount: 12,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -107,6 +107,28 @@ public partial class PayrollPolicyEntityType
             sentinel: 0m);
         restDayPremiumPercentage.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         restDayPremiumPercentage.AddAnnotation("Relational:ColumnName", "rest_day_premium_percentage");
+
+        var specialDayOnRestDayPremiumPercentage = runtimeEntityType.AddProperty(
+            "SpecialDayOnRestDayPremiumPercentage",
+            typeof(decimal),
+            propertyInfo: typeof(PayrollPolicy).GetProperty("SpecialDayOnRestDayPremiumPercentage", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PayrollPolicy).GetField("<SpecialDayOnRestDayPremiumPercentage>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            precision: 18,
+            scale: 4,
+            sentinel: 0m);
+        specialDayOnRestDayPremiumPercentage.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        specialDayOnRestDayPremiumPercentage.AddAnnotation("Relational:ColumnName", "special_day_on_rest_day_premium_percentage");
+
+        var specialDayPremiumPercentage = runtimeEntityType.AddProperty(
+            "SpecialDayPremiumPercentage",
+            typeof(decimal),
+            propertyInfo: typeof(PayrollPolicy).GetProperty("SpecialDayPremiumPercentage", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PayrollPolicy).GetField("<SpecialDayPremiumPercentage>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            precision: 18,
+            scale: 4,
+            sentinel: 0m);
+        specialDayPremiumPercentage.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        specialDayPremiumPercentage.AddAnnotation("Relational:ColumnName", "special_day_premium_percentage");
 
         var standardHoursPerDay = runtimeEntityType.AddProperty(
             "StandardHoursPerDay",

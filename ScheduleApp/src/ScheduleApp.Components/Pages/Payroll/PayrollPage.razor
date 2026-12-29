@@ -56,6 +56,10 @@
                         }
                     </ul>
                 </div>
+                @if (State.Results.Count(r => r.IsHolidayPayLeftOut) is > 0 and var leftOut)
+                {
+                    <p class="warn-text"><Icon Of="AppIcon.Warning" /> Holiday pay is left out for @leftOut: Premium Pay isn't ticked for them, in Employees.</p>
+                }
                 <p class="payroll-total"><span>Total</span><strong>@Amount(State.Results.Sum(r => r.NetPay))</strong></p>
             </section>
 

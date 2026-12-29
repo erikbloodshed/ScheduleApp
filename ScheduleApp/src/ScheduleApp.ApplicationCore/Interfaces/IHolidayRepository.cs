@@ -7,8 +7,8 @@ public interface IHolidayRepository
     /// <summary>By date.</summary>
     Task<IReadOnlyList<Holiday>> ListAsync(CancellationToken cancellationToken);
 
-    /// <summary>The dates among these days that are holidays.</summary>
-    Task<IReadOnlyList<DateOnly>> ListDatesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+    /// <summary>Those of these days, by date.</summary>
+    Task<IReadOnlyList<Holiday>> ListAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     Task<Holiday?> FindByDateAsync(DateOnly date, CancellationToken cancellationToken);
 

@@ -6,7 +6,7 @@
 
 <PageTitle>Holidays · ScheduleApp</PageTitle>
 
-@* The company's holidays, a year at a time: whoever works one is paid its premium. *@
+@* The company's holidays, a year at a time: what each pays goes by its kind. *@
 <div class="card-wrap">
     <section class="card holidays-card">
         <div class="button-row">
@@ -19,12 +19,14 @@
             <div class="button-row holiday-add">
                 <DateField ID="holiday-date" Value="State.Date" ValueChanged="d => State!.Date = d" AllowEmpty="true" Placeholder="Date" />
                 <TextField ID="holiday-name" Value="@State.Name" ValueChanged="v => State!.Name = v ?? string.Empty" Placeholder="Name" OnEnter="() => Commands.Run(State!.AddCommand)" />
+                <PickField ID="holiday-kind" TItem="HolidayKind" Items="Enum.GetValues<HolidayKind>()" TextOf="@(k => k.ToText())" Value="State.Kind" ValueChanged="k => State!.Kind = k" CssClass="holiday-kind" />
                 <CommandButton Command="State.AddCommand" Icon="AppIcon.Add" Label="Add" />
             </div>
         }
+        <p class="caption">Regular Holiday: @HolidayKind.Regular.ToNote() Special Day, a special non-working one: @HolidayKind.Special.ToNote() A special working day pays as any other: leave it out.</p>
         <div class="fill-scroll">
             <table class="sheet-table page-table">
-                <thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th></th></tr></thead>
+                <thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th>Kind</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var holiday in State.Holidays)
                     {
@@ -32,9 +34,11 @@
                             <td>@holiday.Date.ToString(DateField.Format, CultureInfo.CurrentCulture)</td>
                             <td>@holiday.Date.ToString("dddd", CultureInfo.CurrentCulture)</td>
                             <td>@holiday.Name</td>
+                            <td>@holiday.Kind.ToText()</td>
                             <td class="row-buttons">
                                 @if (State.MayEdit)
                                 {
+                                    <ActionButton Flat="true" Label="@($"Make {Other(holiday).ToText()}")" OnClick="() => State!.SetKindAsync(holiday, Other(holiday))" />
                                     <ActionButton Icon="AppIcon.Rename" Flat="true" Tooltip="Rename" OnClick="() => State!.RenameAsync(holiday)" />
                                     <ActionButton Icon="AppIcon.Delete" Flat="true" Tooltip="Remove" OnClick="() => State!.DeleteAsync(holiday)" />
                                 }
@@ -55,6 +59,8 @@
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
     public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Holidays];
+
+    private static HolidayKind Other(HolidayDetail holiday) => holiday.Kind == HolidayKind.Regular ? HolidayKind.Special : HolidayKind.Regular;
 
     protected override void OnInitialized()
     {
